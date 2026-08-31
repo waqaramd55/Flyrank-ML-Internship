@@ -1,0 +1,7 @@
+{
+  "dataset_size": 30000,
+  "num_clients": 32,
+  "gradient_boosting_roc_auc": 0.6037718444443555,
+  "gradient_boosting_precision_at_50": 0.68,
+  "baseline_precision_at_50": 0.7
+}

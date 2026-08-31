@@ -1,0 +1,47 @@
+[
+  {
+    "Model": "Random Base Rate",
+    "ROC-AUC": 0.5,
+    "PR-AUC": 0.511,
+    "Precision@10": 0.511,
+    "Precision@20": 0.511,
+    "Precision@50": 0.511,
+    "Precision@100": 0.511
+  },
+  {
+    "Model": "Rule Baseline",
+    "ROC-AUC": 0.5,
+    "PR-AUC": 0.511,
+    "Precision@10": 0.8,
+    "Precision@20": 0.8,
+    "Precision@50": 0.7,
+    "Precision@100": 0.64
+  },
+  {
+    "Model": "Logistic Regression",
+    "ROC-AUC": 0.6267,
+    "PR-AUC": 0.6258,
+    "Precision@10": 0.8,
+    "Precision@20": 0.85,
+    "Precision@50": 0.8,
+    "Precision@100": 0.83
+  },
+  {
+    "Model": "Random Forest",
+    "ROC-AUC": 0.6016,
+    "PR-AUC": 0.5918,
+    "Precision@10": 0.6,
+    "Precision@20": 0.5,
+    "Precision@50": 0.6,
+    "Precision@100": 0.63
+  },
+  {
+    "Model": "Gradient Boosting",
+    "ROC-AUC": 0.6038,
+    "PR-AUC": 0.602,
+    "Precision@10": 1.0,
+    "Precision@20": 0.7,
+    "Precision@50": 0.68,
+    "Precision@100": 0.72
+  }
+]

@@ -1,0 +1,21 @@
+{
+  "total_items_scored": 30000,
+  "p1_urgent_count": 1733,
+  "p2_high_count": 5471,
+  "action_distribution": {
+    "MONITOR": 22076,
+    "REWRITE_SNIPPET": 3237,
+    "IMPROVE_INTENT_ALIGNMENT": 2234,
+    "REFRESH_CONTENT": 1733,
+    "PROTECT_AND_MONITOR": 710,
+    "MERGE_OR_PRUNE": 10
+  },
+  "reason_code_distribution": {
+    "ROUTINE_REVIEW": 22076,
+    "STRIKING_DISTANCE_SLIP": 3237,
+    "HIGH_IMPRESSIONS_LOW_CTR": 2234,
+    "DECAY_HIGH_EXPOSURE": 1733,
+    "EVERGREEN_HIGH_PERFORMER": 710,
+    "DEEP_RANK_STALE_CONTENT": 10
+  }
+}

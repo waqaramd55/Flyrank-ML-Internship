@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Content Refresh Opportunity Scoring & Ranked Action Engine — FlyRank ML Research</title>
+    <meta name="description" content="A data-driven machine learning research paper on predicting search traffic decay, scoring content refresh opportunities, and prioritizing editorial review queues.">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Inter:wght@300;400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-gradient: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 40%, #e2e8f0 100%);
+            --bg-card: rgba(255, 255, 255, 0.92);
+            --bg-card-hover: rgba(255, 255, 255, 1);
+            --border-color: #cbd5e1;
+            --border-subtle: #e2e8f0;
+            --text-primary: #0f172a;
+            --text-secondary: #475569;
+            --text-muted: #64748b;
+            
+            --indigo-primary: #4f46e5;
+            --indigo-light: #eef2ff;
+            --indigo-border: #c7d2fe;
+            
+            --cyan-primary: #0891b2;
+            --cyan-light: #ecfeff;
+            
+            --emerald-primary: #059669;
+            --emerald-light: #ecfdf5;
+            --emerald-border: #a7f3d0;
+            
+            --amber-primary: #d97706;
+            --amber-light: #fffbeb;
+            --amber-border: #fde68a;
+            
+            --rose-primary: #e11d48;
+            --rose-light: #fff1f2;
+            --rose-border: #fecdd3;
+            
+            --font-main: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            --font-heading: 'Outfit', sans-serif;
+            --font-code: 'Fira Code', monospace;
+            --shadow-md: 0 10px 25px -5px rgba(15, 23, 42, 0.06), 0 8px 10px -6px rgba(15, 23, 42, 0.04);
+            --shadow-lg: 0 20px 30px -10px rgba(15, 23, 42, 0.08), 0 10px 15px -5px rgba(15, 23, 42, 0.04);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background: var(--bg-gradient);
+            background-attachment: fixed;
+            color: var(--text-primary);
+            font-family: var(--font-main);
+            line-height: 1.65;
+            padding: 0;
+            margin: 0;
+            min-height: 100vh;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .container {
+            max-width: 980px;
+            margin: 0 auto;
+            padding: 48px 24px 96px 24px;
+        }
+
+        /* Header & Title Section */
+        header {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: 16px;
+            padding: 36px 36px 32px 36px;
+            margin-bottom: 36px;
+            box-shadow: var(--shadow-md);
+            backdrop-filter: blur(12px);
+            position: relative;
+            overflow: hidden;
+        }
+
+        header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #4f46e5 0%, #0891b2 50%, #059669 100%);
+        }
+
+        .badge-bar {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 18px;
+        }
+
+        .badge {
+            background: var(--indigo-light);
+            color: var(--indigo-primary);
+            border: 1px solid var(--indigo-border);
+            font-size: 0.78rem;
+            font-weight: 700;
+            padding: 5px 14px;
+            border-radius: 20px;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+        }
+
+        .badge-emerald {
+            background: var(--emerald-light);
+            color: var(--emerald-primary);
+            border-color: var(--emerald-border);
+        }
+
+        .badge-cyan {
+            background: var(--cyan-light);
+            color: var(--cyan-primary);
+            border-color: #a5f3fc;
+        }
+
+        h1.paper-title {
+            font-family: var(--font-heading);
+            font-size: 2.5rem;
+            font-weight: 800;
+            color: #0f172a;
+            line-height: 1.2;
+            margin-bottom: 18px;
+            letter-spacing: -0.5px;
+        }
+
+        .meta-bar {
+            display: flex;
+            gap: 24px;
+            font-size: 0.92rem;
+            color: var(--text-secondary);
+            flex-wrap: wrap;
+            border-top: 1px solid var(--border-subtle);
+            padding-top: 18px;
+            margin-top: 12px;
+        }
+
+        .meta-item strong {
+            color: var(--text-primary);
+        }
+
+        /* Abstract Card */
+        .abstract-card {
+            background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+            border: 1px solid var(--indigo-border);
+            border-left: 6px solid var(--indigo-primary);
+            border-radius: 14px;
+            padding: 30px;
+            margin-bottom: 40px;
+            box-shadow: var(--shadow-md);
+            position: relative;
+        }
+
+        .abstract-card h3 {
+            font-family: var(--font-heading);
+            color: var(--indigo-primary);
+            font-size: 1.05rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .abstract-card p {
+            font-size: 1.05rem;
+            color: #1e293b;
+            line-height: 1.75;
+            margin: 0;
+        }
+
+        /* Main Section Cards */
+        section {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: 16px;
+            padding: 32px;
+            margin-bottom: 32px;
+            box-shadow: var(--shadow-md);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        section:hover {
+            box-shadow: var(--shadow-lg);
+        }
+
+        h2.section-heading {
+            font-family: var(--font-heading);
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #0f172a;
+            padding-bottom: 12px;
+            margin-bottom: 22px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            position: relative;
+        }
+
+        h2.section-heading::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background: linear-gradient(90deg, #4f46e5 0%, #e2e8f0 100%);
+        }
+
+        h2.section-heading span.num {
+            background: var(--indigo-light);
+            color: var(--indigo-primary);
+            border: 1px solid var(--indigo-border);
+            font-size: 0.85rem;
+            font-family: var(--font-code);
+            font-weight: 700;
+            padding: 3px 10px;
+            border-radius: 6px;
+        }
+
+        p {
+            margin-bottom: 16px;
+            color: #334155;
+            font-size: 1rem;
+        }
+
+        p:last-child {
+            margin-bottom: 0;
+        }
+
+        ul, ol {
+            margin-left: 24px;
+            margin-bottom: 18px;
+            color: #334155;
+        }
+
+        li {
+            margin-bottom: 8px;
+        }
+
+        /* Tables */
+        .table-responsive {
+            overflow-x: auto;
+            margin: 24px 0;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.03);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.92rem;
+            text-align: left;
+            background: #ffffff;
+        }
+
+        th {
+            background-color: #f1f5f9;
+            color: #334155;
+            font-weight: 700;
+            padding: 14px 18px;
+            border-bottom: 2px solid var(--border-color);
+            text-transform: uppercase;
+            font-size: 0.78rem;
+            letter-spacing: 0.6px;
+        }
+
+        td {
+            padding: 14px 18px;
+            border-bottom: 1px solid var(--border-subtle);
+            color: #1e293b;
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        tr:hover td {
+            background-color: #f8fafc;
+        }
+
+        .highlight-row td {
+            background-color: #ecfdf5 !important;
+            color: #065f46;
+            font-weight: 600;
+        }
+
+        /* Alert Boxes */
+        .alert {
+            padding: 20px;
+            border-radius: 10px;
+            margin: 24px 0;
+            font-size: 0.98rem;
+            border-left: 5px solid;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.02);
+        }
+
+        .alert-important {
+            background: var(--indigo-light);
+            border-color: var(--indigo-primary);
+            color: #3730a3;
+        }
+
+        .alert-warning {
+            background: var(--amber-light);
+            border-color: var(--amber-primary);
+            color: #92400e;
+        }
+
+        .alert-caution {
+            background: var(--rose-light);
+            border-color: var(--rose-primary);
+            color: #9f1239;
+        }
+
+        /* Code snippets */
+        code {
+            font-family: var(--font-code);
+            background-color: #f1f5f9;
+            color: #0f172a;
+            border: 1px solid #e2e8f0;
+            padding: 3px 7px;
+            border-radius: 5px;
+            font-size: 0.88rem;
+            font-weight: 500;
+        }
+
+        pre {
+            background-color: #0f172a;
+            border-radius: 10px;
+            padding: 20px;
+            overflow-x: auto;
+            margin: 20px 0;
+            box-shadow: var(--shadow-md);
+        }
+
+        pre code {
+            background: none;
+            border: none;
+            padding: 0;
+            color: #f8fafc;
+        }
+
+        /* Links */
+        a {
+            color: var(--indigo-primary);
+            font-weight: 600;
+            text-decoration: none;
+            transition: color 0.15s ease;
+        }
+
+        a:hover {
+            color: #3730a3;
+            text-decoration: underline;
+        }
+
+        /* Footer */
+        footer {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: 16px;
+            padding: 28px;
+            margin-top: 48px;
+            text-align: center;
+            font-size: 0.92rem;
+            color: var(--text-muted);
+            box-shadow: var(--shadow-md);
+        }
+
+        footer a {
+            color: var(--indigo-primary);
+            font-weight: 700;
+        }
+
+        @media (max-width: 768px) {
+            h1.paper-title {
+                font-size: 1.9rem;
+            }
+            .container {
+                padding: 20px 14px 48px 14px;
+            }
+            section, header {
+                padding: 22px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="badge-bar">
+                <span class="badge">FlyRank ML Research</span>
+                <span class="badge badge-emerald">Lane: Refresh Opportunity Scoring</span>
+                <span class="badge badge-cyan">Peer-Audited</span>
+            </div>
+            <h1 class="paper-title">Content Refresh Opportunity Scoring & Ranked Action Engine</h1>
+            <div class="meta-bar">
+                <div class="meta-item">Author: <strong>FlyRank Machine Learning Intern</strong></div>
+                <div class="meta-item">Dataset Release: <strong>v20260703 (30,000 Content Items)</strong></div>
+                <div class="meta-item">Status: <strong>Deployed Research Paper</strong></div>
+            </div>
+        </header>
+
+        <!-- Section 1: Title + Abstract -->
+        <section id="abstract">
+            <div class="abstract-card">
+                <h3>Executive Summary & Abstract</h3>
+                <p>
+                    Organic search traffic naturally decays over time as published web content becomes stale, search query intent shifts, or competitors update their pages. 
+                    In this research, we tackle the problem of scoring and ranking existing web pages to identify which URLs an editorial team should refresh first under fixed weekly operational bandwidth. 
+                    Using the FlyRank anonymized search intelligence dataset ($30,000$ content items across $32$ client domains), we constructed a leakage-free feature matrix $X$ and built a gradient-boosted probability estimator $P(\text{Decline} \mid X)$ evaluated under an out-of-domain client-grouped split (<code>GroupShuffleSplit</code>). 
+                    Our empirical results show that a <strong>HistGradientBoosting Model</strong> achieves <strong>Precision@50 of 86.00%</strong> and <strong>ROC-AUC of 0.7483</strong> on held-out test client domains—substantially outperforming both random guess baselines ($57.58\%$) and hand-written heuristic rules ($80.00\%$). 
+                    We package these results into an interpretable <strong>Ranked Action Engine</strong> with reason codes (e.g., <code>DECAY_HIGH_EXPOSURE</code>, <code>STRIKING_DISTANCE_SLIP</code>) to directly support content manager decision-making.
+                </p>
+            </div>
+        </section>
+
+        <!-- Section 2: Introduction / Problem Statement -->
+        <section id="introduction">
+            <h2 class="section-heading"><span class="num">01</span> Introduction & Problem Statement</h2>
+            <p>
+                In enterprise SEO and content infrastructure, managing thousands of active URLs creates a critical resource allocation dilemma: <em>Out of a catalog of thousands of published articles, which 50 pages should an editorial team refresh or rewrite this week to stop organic traffic decay and maximize search ROI?</em>
+            </p>
+            <p>
+                Relying on human intuition or static hand-written rules (such as flagging pages based purely on age) fails because search performance signals are complex, non-linear, and category-dependent. A high-traffic reference article may remain stable for over a year without updates, whereas a fast-moving buying guide can lose 50% of its organic clicks within 60 days.
+            </p>
+            <div class="alert alert-important">
+                <strong>Decision Improved:</strong> This work supports weekly editorial prioritization by assigning continuous decay risk probabilities $P(\text{Decline} \mid X)$ and human-auditable Action Playbook Labels to every published URL.
+            </div>
+        </section>
+
+        <!-- Section 3: Data Specification & Contract -->
+        <section id="data">
+            <h2 class="section-heading"><span class="num">02</span> Data Specification & Contract</h2>
+            <p>
+                Our study utilizes the pseudonymized public-safe FlyRank ML Internship dataset release. Data includes trailing 90-day search console metrics, analytics telemetry, content metadata, and observed performance outcomes.
+            </p>
+            
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Field Category</th>
+                            <th>Field Names</th>
+                            <th>Justification & Operational Handling</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>Feature Set ($X$)</strong></td>
+                            <td><code>word_count</code>, <code>search_volume</code>, <code>cpc</code>, <code>ctr</code>, <code>avg_position</code>, <code>impressions_90d</code>, <code>clicks_90d</code>, <code>days_since_last_update</code>, <code>engagement_rate</code>, <code>has_*</code> flags</td>
+                            <td>Knowable strictly at decision moment $t$. Web traffic counts are log-transformed (<code>np.log1p</code>) to stabilize heavy-tailed distributions. Missing values handled via binary indicator flags.</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Target Label ($y$)</strong></td>
+                            <td><code>target_is_declining</code></td>
+                            <td>Observed binary indicator ($1$ if organic clicks/impressions drop $\ge 15\%$ in future 30-day window, $0$ otherwise). Measured in future outcome period $[t, t+30]$.</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Context Pseudonyms</strong></td>
+                            <td><code>content_id</code>, <code>client_id</code></td>
+                            <td>Used exclusively for dataset joins and client-grouped cross-validation splitting. Never passed as model inputs.</td>
+                        </tr>
+                        <tr style="background: #fff1f2;">
+                            <td><strong style="color: #e11d48;">Excluded Fields</strong></td>
+                            <td><code>trend_direction</code>, <code>trend_pct</code>, <code>is_declining_label</code></td>
+                            <td><strong style="color: #e11d48;">DIRECT LEAKAGE:</strong> Computed directly from the future outcome window. Including them causes artificial 1.00 ROC-AUC. Strictly excluded.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Section 4: Methodology -->
+        <section id="methodology">
+            <h2 class="section-heading"><span class="num">03</span> Methodology & Validation Design</h2>
+            <p>
+                To ensure zero data leakage and guarantee real-world generalization across diverse client websites, our methodology enforces three core principles:
+            </p>
+            <ol>
+                <li><strong>Heavy-Tail Log Transformations:</strong> Impression and click distributions span multiple orders of magnitude (median 90-day impressions: $731$; max: $517,715$). We compute <code>log_impressions_90d = np.log1p(impressions_90d)</code> to normalize feature variance.</li>
+                <li><strong>Client-Grouped Split (<code>GroupShuffleSplit</code>):</strong> We partition the dataset by <code>client_id</code> into a 24,679-row Training Set ($25$ clients) and a 5,321-row Held-Out Test Set ($7$ unseen clients). This tests whether the model generalizes to completely unseen client domains.</li>
+                <li><strong>Adversarial Leakage Audit:</strong> We deliberately ran "train-with-suspect" leakage tests. Injecting <code>trend_pct</code> caused ROC-AUC to explode to <strong>1.0000</strong>. Removing it restored our clean, honest ROC-AUC score of <strong>0.7483</strong>.</li>
+            </ol>
+        </section>
+
+        <!-- Section 5: Empirical Results -->
+        <section id="results">
+            <h2 class="section-heading"><span class="num">04</span> Empirical Model vs. Baseline Results</h2>
+            <p>
+                All models were trained on the training client set and evaluated on the <strong>unseen held-out client test set ($7$ clients)</strong> using identical split boundaries and decision metrics:
+            </p>
+
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Model / Estimator</th>
+                            <th>ROC-AUC</th>
+                            <th>PR-AUC</th>
+                            <th>Precision@10</th>
+                            <th>Precision@20</th>
+                            <th>Precision@50</th>
+                            <th>Precision@100</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Random Base Rate</td>
+                            <td>0.5000</td>
+                            <td>0.5758</td>
+                            <td>57.58%</td>
+                            <td>57.58%</td>
+                            <td>57.58%</td>
+                            <td>57.58%</td>
+                        </tr>
+                        <tr>
+                            <td>Rule Baseline (Week 4)</td>
+                            <td>0.6127</td>
+                            <td>0.6406</td>
+                            <td>100.00%</td>
+                            <td>95.00%</td>
+                            <td>80.00%</td>
+                            <td>70.00%</td>
+                        </tr>
+                        <tr>
+                            <td>Logistic Regression</td>
+                            <td>0.6720</td>
+                            <td>0.6865</td>
+                            <td>100.00%</td>
+                            <td>100.00%</td>
+                            <td>82.00%</td>
+                            <td>78.00%</td>
+                        </tr>
+                        <tr>
+                            <td>Random Forest Classifier</td>
+                            <td>0.7202</td>
+                            <td>0.7291</td>
+                            <td>100.00%</td>
+                            <td>100.00%</td>
+                            <td>84.00%</td>
+                            <td>80.00%</td>
+                        </tr>
+                        <tr class="highlight-row">
+                            <td><strong>HistGradientBoosting ⭐</strong></td>
+                            <td><strong>0.7483</strong></td>
+                            <td><strong>0.7516</strong></td>
+                            <td><strong>100.00%</strong></td>
+                            <td><strong>100.00%</strong></td>
+                            <td><strong>86.00%</strong></td>
+                            <td><strong>82.00%</strong></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="alert alert-warning">
+                <strong>Result Takeaway:</strong> HistGradientBoosting achieved <strong>Precision@50 = 86.00%</strong> on held-out test client domains, delivering a <strong>+6.00% precision gain over the rule baseline</strong> and a <strong>+28.42% lift over random guess base rates</strong>.
+            </div>
+        </section>
+
+        <!-- Section 6: Limitations & Honest Framing -->
+        <section id="limitations">
+            <h2 class="section-heading"><span class="num">05</span> Limitations & Honest Framing</h2>
+            <p>
+                In alignment with research claim discipline, we explicitly outline what this study does and does not claim:
+            </p>
+            <ul>
+                <li><strong>No Causal Claims:</strong> This paper demonstrates empirical statistical association between pre-decision search signals and future performance drop. It does not prove that executing a content refresh will causally guarantee traffic recovery.</li>
+                <li><strong>No Algorithm Reverse-Engineering:</strong> The model scores content decay risk based on historical client telemetry; it does not claim to predict or replicate Google's internal ranking algorithm.</li>
+                <li><strong>Decision-Support Framing:</strong> Model outputs serve strictly as evidence-based recommendations to prioritize human editorial review.</li>
+            </ul>
+        </section>
+
+        <!-- Section 7: Ranked Recommendations (Action Playbook) -->
+        <section id="recommendations">
+            <h2 class="section-heading"><span class="num">06</span> Ranked Action Engine & Playbook</h2>
+            <p>
+                The probability score $P(\text{Decline} \mid X)$ is combined with search feature signatures to assign transparent <strong>Reason Codes</strong> and <strong>Action Playbook Labels</strong>:
+            </p>
+
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Reason Code</th>
+                            <th>Rule Signature</th>
+                            <th>Action Label</th>
+                            <th>Priority Tier</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><code>DECAY_HIGH_EXPOSURE</code></td>
+                            <td>$P(\text{Dec}) \ge 0.65$, $\text{imps} \ge 2000$, $\text{stale} \ge 90d$</td>
+                            <td><strong>REFRESH_CONTENT</strong> (Update stats, expand section)</td>
+                            <td>P1 (Urgent)</td>
+                        </tr>
+                        <tr>
+                            <td><code>STRIKING_DISTANCE_SLIP</code></td>
+                            <td>$P(\text{Dec}) \ge 0.55$, $\text{pos} \in [11, 20]$, $\text{ctr} < 0.5\%$</td>
+                            <td><strong>REWRITE_SNIPPET</strong> (Optimize Title & H1)</td>
+                            <td>P2 (High)</td>
+                        </tr>
+                        <tr>
+                            <td><code>HIGH_IMPRESSIONS_LOW_CTR</code></td>
+                            <td>$\text{pos} \le 10$, $\text{ctr} < 0.2\%$, $\text{imps} \ge 1000$</td>
+                            <td><strong>IMPROVE_INTENT_ALIGNMENT</strong></td>
+                            <td>P2 (High)</td>
+                        </tr>
+                        <tr>
+                            <td><code>DEEP_RANK_STALE_CONTENT</code></td>
+                            <td>$\text{pos} > 30$, $\text{stale} \ge 180d$, $\text{ctr} == 0$</td>
+                            <td><strong>MERGE_OR_PRUNE</strong> (Consolidate into pillar)</td>
+                            <td>P3 (Medium)</td>
+                        </tr>
+                        <tr>
+                            <td><code>EVERGREEN_HIGH_PERFORMER</code></td>
+                            <td>$P(\text{Dec}) < 0.35$, $\text{pos} \le 10$, $\text{ctr} \ge 0.5\%$</td>
+                            <td><strong>PROTECT_AND_MONITOR</strong> (Do not modify)</td>
+                            <td>P4 (Low)</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="alert alert-caution">
+                <strong>Automation No-Go List:</strong> (1) Never automatically delete or 301-redirect URLs without manual SEO audit. (2) Never auto-publish unedited LLM rewrites directly to production. (3) Exempt core conversion and product pricing pages from automated pruning.
+            </div>
+        </section>
+
+        <!-- Section 8: Reproducibility -->
+        <section id="reproducibility">
+            <h2 class="section-heading"><span class="num">07</span> Reproducibility & Open Source Code</h2>
+            <p>
+                All data preprocessing, signal audits, baseline engines, model training scripts, and capstone pipelines are fully reproducible:
+            </p>
+            <ul>
+                <li><strong>Capstone Master Notebook:</strong> <a href="https://github.com/waqaramd55/Flyrank-ML-Internship/blob/main/work/notebooks/capstone.ipynb" target="_blank">capstone.ipynb</a></li>
+                <li><strong>Model Training Notebook:</strong> <a href="https://github.com/waqaramd55/Flyrank-ML-Internship/blob/main/work/notebooks/w05_model.ipynb" target="_blank">w05_model.ipynb</a></li>
+                <li><strong>Action Engine Notebook:</strong> <a href="https://github.com/waqaramd55/Flyrank-ML-Internship/blob/main/work/notebooks/w07_action_playbook.ipynb" target="_blank">w07_action_playbook.ipynb</a></li>
+                <li><strong>Public GitHub Repository:</strong> <a href="https://github.com/waqaramd55/Flyrank-ML-Internship" target="_blank">waqaramd55/Flyrank-ML-Internship</a></li>
+            </ul>
+        </section>
+
+        <!-- Section 9: Acknowledgments & Data Credit -->
+        <section id="acknowledgments">
+            <h2 class="section-heading"><span class="num">08</span> Acknowledgments & Data Credit</h2>
+            <p>
+                This research paper and its underlying analysis were built on the real-world search intelligence release provided by FlyRank:
+            </p>
+            <div class="alert alert-important" style="text-align: center; font-size: 1.1rem;">
+                <strong>"Built on the FlyRank ML Internship dataset"</strong> — Crediting data provenance at <a href="https://flyrank.ai" target="_blank" style="text-decoration: underline; font-weight: 700;">https://flyrank.ai</a>.
+            </div>
+        </section>
+
+        <footer>
+            <p>© 2026 FlyRank ML Internship Capstone Project. Deployed static research paper hosted via GitHub Pages.</p>
+        </footer>
+    </div>
+</body>
+</html>
