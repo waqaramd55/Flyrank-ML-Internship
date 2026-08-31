@@ -1,765 +1,953 @@
 <!DOCTYPE html>
-<html lang="en" class="scroll-smooth">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Content Refresh Opportunity Scoring — FlyRank ML Research</title>
+  <title>Content Refresh Opportunity Scoring and Ranked Action Engine — FlyRank ML Research</title>
   <meta name="description" content="A data-driven machine learning research paper on predicting organic search traffic decay, scoring content refresh opportunities, and prioritizing editorial review queues.">
   <meta name="author" content="Waqar Ahmed">
   
-  <!-- Fonts -->
+  <!-- High Quality Fonts: Newsreader (Serif for headings/abstract), Inter (Sans for body), JetBrains Mono (Code) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-  
-  <!-- Tailwind CSS CDN -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
-            mono: ['"JetBrains Mono"', 'monospace'],
-          },
-          colors: {
-            brand: {
-              50: '#F0F5FF',
-              100: '#E0EAFF',
-              500: '#3B82F6',
-              600: '#2563EB',
-              700: '#1D4ED8',
-              900: '#1E3A8A',
-            }
-          }
-        }
-      }
-    }
-  </script>
-
-  <!-- GSAP for animations -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 
   <style>
-    body {
-      background-color: #EEF2F6;
-      color: #0F172A;
-      font-family: 'Plus Jakarta Sans', sans-serif;
+    :root {
+      --bg: #FAFAFA;
+      --surface: #FFFFFF;
+      --text-main: #111827;
+      --text-muted: #4B5563;
+      --text-sub: #6B7280;
+      --border: #E5E7EB;
+      --border-dark: #374151;
+      
+      --accent: #1D4ED8;
+      --accent-light: #EFF6FF;
+      
+      --font-serif: 'Newsreader', Georgia, serif;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background-color: var(--bg);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      font-size: 16px;
+      line-height: 1.7;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Top Banner / Running Header */
+    .journal-header {
+      background-color: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 24px;
+      font-size: 0.82rem;
+      color: var(--text-sub);
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      backdrop-filter: blur(8px);
+      background-color: rgba(255, 255, 255, 0.95);
+    }
+
+    .header-inner {
+      max-width: 1100px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .journal-title {
+      font-family: var(--font-sans);
+      font-weight: 700;
+      color: var(--text-main);
+      letter-spacing: -0.01em;
+      text-decoration: none;
+    }
+
+    .journal-nav {
+      display: flex;
+      gap: 20px;
+      list-style: none;
+    }
+
+    .journal-nav a {
+      color: var(--text-muted);
+      text-decoration: none;
+      font-weight: 500;
+      font-size: 0.82rem;
+      transition: color 0.15s ease;
+    }
+
+    .journal-nav a:hover {
+      color: var(--accent);
+    }
+
+    /* Reading Progress Line */
+    #progress-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 2px;
+      background-color: var(--accent);
+      z-index: 51;
+      width: 0%;
+    }
+
+    /* Main Container */
+    .article-container {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 48px 24px 96px 24px;
+    }
+
+    /* Paper Title Block */
+    .paper-title-header {
+      margin-bottom: 40px;
+      padding-bottom: 32px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .paper-category {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+      margin-bottom: 16px;
+      display: inline-block;
+    }
+
+    h1.paper-title {
+      font-family: var(--font-serif);
+      font-size: clamp(2.2rem, 4vw, 3.1rem);
+      font-weight: 600;
+      line-height: 1.18;
+      letter-spacing: -0.02em;
+      color: var(--text-main);
+      margin-bottom: 20px;
+    }
+
+    .paper-subtitle {
+      font-family: var(--font-sans);
+      font-size: 1.15rem;
+      color: var(--text-muted);
+      line-height: 1.6;
+      margin-bottom: 32px;
+    }
+
+    /* Authors & Metadata Strip */
+    .metadata-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 20px;
+      font-size: 0.88rem;
+      padding: 20px 0;
+      border-top: 1px solid var(--border);
+    }
+
+    .metadata-item-label {
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-sub);
+      margin-bottom: 4px;
+    }
+
+    .metadata-item-value {
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .metadata-item-value a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    .metadata-item-value a:hover {
+      text-decoration: underline;
+    }
+
+    /* Compact Pull-Quote Stat Strip */
+    .stat-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      padding: 24px 0;
+      margin: 32px 0;
+      border-top: 2px solid var(--text-main);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .stat-item {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .stat-number {
+      font-family: var(--font-serif);
+      font-size: 2.2rem;
+      font-weight: 600;
+      line-height: 1;
+      color: var(--text-main);
+      margin-bottom: 6px;
+    }
+
+    .stat-number.highlight {
+      color: var(--accent);
+    }
+
+    .stat-label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-sub);
+    }
+
+    /* Article Sections */
+    article section {
+      margin-bottom: 56px;
+    }
+
+    .section-head {
+      margin-bottom: 20px;
+    }
+
+    .section-label {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-sub);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 4px;
+      display: block;
+    }
+
+    h2.section-heading {
+      font-family: var(--font-serif);
+      font-size: 1.8rem;
+      font-weight: 600;
+      color: var(--text-main);
+      letter-spacing: -0.01em;
+      line-height: 1.25;
+    }
+
+    p {
+      color: var(--text-muted);
+      font-size: 1.02rem;
+      line-height: 1.75;
+      margin-bottom: 20px;
+    }
+
+    p strong {
+      color: var(--text-main);
+      font-weight: 600;
+    }
+
+    p em {
+      font-family: var(--font-serif);
+      font-style: italic;
+      color: var(--text-main);
+      font-size: 1.06em;
+    }
+
+    /* Abstract Block (Distill.pub pullquote style) */
+    .abstract-callout {
+      background-color: var(--surface);
+      border-left: 3px solid var(--text-main);
+      padding: 24px 28px;
+      margin: 28px 0;
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+    }
+
+    .abstract-callout p {
+      font-family: var(--font-serif);
+      font-size: 1.1rem;
+      line-height: 1.75;
+      color: #1F2937;
+      margin-bottom: 0;
+    }
+
+    /* Code Snippets & Monospace */
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.85em;
+      background-color: #F3F4F6;
+      border: 1px solid #E5E7EB;
+      padding: 2px 6px;
+      border-radius: 3px;
+      color: var(--text-main);
+    }
+
+    /* Academic Data Tables (Distill / Publication style) */
+    .publication-table-container {
+      margin: 32px 0;
+      overflow-x: auto;
+    }
+
+    table.publication-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.92rem;
+      text-align: left;
+      font-family: var(--font-sans);
+    }
+
+    table.publication-table caption {
+      font-size: 0.85rem;
+      color: var(--text-sub);
+      text-align: left;
+      margin-bottom: 10px;
+      font-style: italic;
+    }
+
+    table.publication-table thead th {
+      font-family: var(--font-sans);
+      font-weight: 600;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-main);
+      padding: 12px 14px;
+      border-top: 2px solid var(--text-main);
+      border-bottom: 1px solid var(--text-main);
+      background-color: transparent;
+    }
+
+    table.publication-table tbody td {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      color: var(--text-muted);
+      vertical-align: top;
+    }
+
+    table.publication-table tbody tr.best-model-row td {
+      font-weight: 600;
+      color: var(--text-main);
+      background-color: #F9FAFB;
+    }
+
+    table.publication-table tbody tr.excluded-row td {
+      color: #991B1B;
+      background-color: #FEF2F2;
+    }
+
+    table.publication-table tfoot td {
+      border-top: 2px solid var(--text-main);
+      padding-top: 10px;
+      font-size: 0.8rem;
+      color: var(--text-sub);
+    }
+
+    .num-col {
+      font-family: var(--font-mono);
+      font-size: 0.88em;
+    }
+
+    /* Grid for Methodology / Playbook / Safeguards */
+    .editorial-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 24px;
+      margin: 28px 0;
+    }
+
+    .editorial-card {
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      padding: 24px;
+      border-top: 2px solid var(--text-main);
+    }
+
+    .editorial-card-num {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-sub);
+      margin-bottom: 8px;
+      display: block;
+    }
+
+    .editorial-card h3 {
+      font-family: var(--font-serif);
+      font-size: 1.2rem;
+      font-weight: 600;
+      color: var(--text-main);
+      margin-bottom: 8px;
+    }
+
+    .editorial-card p {
+      font-size: 0.92rem;
+      margin-bottom: 0;
+    }
+
+    /* Playbook Items */
+    .playbook-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+      gap: 20px;
+      margin: 28px 0;
+    }
+
+    .playbook-item {
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      padding: 24px;
+    }
+
+    .playbook-item-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .playbook-item-title {
+      font-family: var(--font-serif);
+      font-size: 1.15rem;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .priority-tag {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 2px 8px;
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      background-color: var(--bg);
+    }
+
+    .priority-urgent { color: #991B1B; border-color: #FCA5A5; background-color: #FEF2F2; }
+    .priority-high { color: #92400E; border-color: #FDE68A; background-color: #FFFBEB; }
+    .priority-medium { color: #1E40AF; border-color: #BFDBFE; background-color: #EFF6FF; }
+    .priority-low { color: #065F46; border-color: #A7F3D0; background-color: #ECFDF5; }
+
+    .playbook-action-code {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-main);
+      margin-top: 14px;
+      display: inline-block;
+      border-bottom: 1px solid var(--text-main);
+    }
+
+    /* Numbered Safeguards List */
+    .safeguards-editorial {
+      margin: 28px 0;
+      border: 1px solid var(--border);
+      background-color: var(--surface);
+      padding: 28px;
+      border-left: 3px solid #D97706;
+    }
+
+    .safeguards-editorial h3 {
+      font-family: var(--font-serif);
+      font-size: 1.25rem;
+      font-weight: 600;
+      color: var(--text-main);
+      margin-bottom: 16px;
+    }
+
+    .safeguards-ol {
+      padding-left: 20px;
+    }
+
+    .safeguards-ol li {
+      color: var(--text-muted);
+      font-size: 0.98rem;
+      margin-bottom: 12px;
+      line-height: 1.6;
+    }
+
+    .safeguards-ol li strong {
+      color: var(--text-main);
+    }
+
+    /* Code Links List */
+    .links-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+      margin: 24px 0;
+    }
+
+    .link-card {
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      padding: 20px;
+      text-decoration: none;
+      color: inherit;
+      transition: border-color 0.15s ease;
+    }
+
+    .link-card:hover {
+      border-color: var(--text-main);
+    }
+
+    .link-card-type {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      color: var(--text-sub);
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    .link-card-title {
+      font-family: var(--font-mono);
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--accent);
+    }
+
+    /* Article Footer */
+    footer.article-footer {
+      margin-top: 64px;
+      padding-top: 24px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      font-size: 0.85rem;
+      color: var(--text-sub);
+    }
+
+    footer.article-footer a {
+      color: var(--text-main);
+      text-decoration: underline;
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      .journal-nav { display: none; }
+      .stat-strip { grid-template-columns: repeat(2, 1fr); }
+      .playbook-list { grid-template-columns: 1fr; }
+      .article-container { padding: 32px 16px; }
+      h1.paper-title { font-size: 2.1rem; }
     }
   </style>
 </head>
-<body class="antialiased min-h-screen selection:bg-blue-100 selection:text-blue-900">
+<body>
 
-<!-- Scroll Progress Bar -->
-<div id="progress-bar" class="fixed top-0 left-0 h-1 bg-blue-600 z-50 transition-all duration-75" style="width: 0%;"></div>
+<div id="progress-bar"></div>
 
-<!-- Top Sticky Navigation Bar -->
-<header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200/80 shadow-sm">
-  <div class="max-w-[1440px] mx-auto px-6 py-3.5 flex items-center justify-between gap-4">
-    <a href="#hero" class="flex items-center gap-3 group text-slate-900 text-decoration-none">
-      <span class="bg-slate-900 text-white font-mono text-xs font-bold px-2.5 py-1 rounded-md shadow-sm group-hover:bg-blue-600 transition-colors">ML</span>
-      <span class="font-bold text-slate-900 tracking-tight text-base group-hover:text-blue-600 transition-colors">FlyRank Research Lab</span>
-    </a>
-    
-    <nav class="hidden lg:flex items-center gap-1">
-      <a href="#abstract" class="nav-item text-xs font-semibold px-3 py-1.5 rounded-lg text-slate-600 hover:text-blue-600 hover:bg-blue-50/80 transition-all">Abstract</a>
-      <a href="#introduction" class="nav-item text-xs font-semibold px-3 py-1.5 rounded-lg text-slate-600 hover:text-blue-600 hover:bg-blue-50/80 transition-all">Introduction</a>
-      <a href="#data" class="nav-item text-xs font-semibold px-3 py-1.5 rounded-lg text-slate-600 hover:text-blue-600 hover:bg-blue-50/80 transition-all">Feature Spec</a>
-      <a href="#methodology" class="nav-item text-xs font-semibold px-3 py-1.5 rounded-lg text-slate-600 hover:text-blue-600 hover:bg-blue-50/80 transition-all">Methodology</a>
-      <a href="#results" class="nav-item text-xs font-semibold px-3 py-1.5 rounded-lg text-slate-600 hover:text-blue-600 hover:bg-blue-50/80 transition-all">Results</a>
-      <a href="#playbook" class="nav-item text-xs font-semibold px-3 py-1.5 rounded-lg text-slate-600 hover:text-blue-600 hover:bg-blue-50/80 transition-all">Playbook</a>
-      <a href="#safeguards" class="nav-item text-xs font-semibold px-3 py-1.5 rounded-lg text-slate-600 hover:text-blue-600 hover:bg-blue-50/80 transition-all">Safeguards</a>
-      <a href="#reproducibility" class="nav-item text-xs font-semibold px-3 py-1.5 rounded-lg text-slate-600 hover:text-blue-600 hover:bg-blue-50/80 transition-all">Code & Notebooks</a>
-    </nav>
+<!-- Running Header Nav -->
+<header class="journal-header">
+  <div class="header-inner">
+    <a class="journal-title" href="#title-block">FlyRank Research Publication</a>
+    <ul class="journal-nav">
+      <li><a href="#abstract">Abstract</a></li>
+      <li><a href="#introduction">Introduction</a></li>
+      <li><a href="#data-spec">Data Contract</a></li>
+      <li><a href="#methodology">Methodology</a></li>
+      <li><a href="#results">Results</a></li>
+      <li><a href="#action-engine">Playbook</a></li>
+      <li><a href="#safeguards">Safeguards</a></li>
+      <li><a href="#artifacts">Code & Artifacts</a></li>
+    </ul>
   </div>
 </header>
 
-<main class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+<main class="article-container">
 
-  <!-- HERO HEADER CONTAINER -->
-  <section id="hero" class="bg-white border border-slate-200/90 rounded-2xl p-6 sm:p-10 shadow-sm relative overflow-hidden">
-    <div class="absolute top-0 right-0 w-96 h-96 bg-blue-50/50 rounded-full blur-3xl -z-10 pointer-events-none"></div>
-
-    <div class="flex flex-wrap items-center gap-2.5 mb-6">
-      <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200/80">
-        <span class="w-1.5 h-1.5 rounded-full bg-blue-600 animate-pulse"></span>
-        FlyRank ML Research
-      </span>
-      <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/80">
-        Peer Audited
-      </span>
-      <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">
-        Refresh Opportunity Scoring
-      </span>
-    </div>
-
-    <h1 class="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 tracking-tight leading-tight mb-4">
-      Content Refresh Opportunity Scoring and Ranked Action Engine
-    </h1>
+  <!-- Title & Metadata Block -->
+  <header id="title-block" class="paper-title-header">
+    <span class="paper-category">Machine Learning Research Paper &bull; SEO Intelligence</span>
+    <h1 class="paper-title">Content Refresh Opportunity Scoring and Ranked Action Engine</h1>
+    <p class="paper-subtitle">A data-driven machine learning study on predicting organic search traffic decay, scoring editorial refresh candidates, and delivering an interpretable ranked action engine across 30,000 content items and 32 client domains.</p>
     
-    <p class="text-slate-600 text-base sm:text-lg max-w-4xl leading-relaxed mb-8">
-      A data-driven machine learning study on predicting organic search traffic decay, scoring editorial refresh candidates, and delivering an interpretable ranked action engine across 30,000 content items and 32 client domains.
-    </p>
-
-    <!-- Author & Metadata Cards -->
-    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 py-6 border-t border-slate-100 mb-8">
+    <div class="metadata-grid">
       <div>
-        <div class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Author</div>
-        <div class="text-sm font-bold text-slate-900">Waqar Ahmed</div>
+        <div class="metadata-item-label">Author</div>
+        <div class="metadata-item-value">Waqar Ahmed</div>
       </div>
       <div>
-        <div class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Affiliation</div>
-        <div class="text-sm font-bold text-slate-900">FlyRank ML Internship</div>
+        <div class="metadata-item-label">Affiliation</div>
+        <div class="metadata-item-value">FlyRank ML Internship</div>
       </div>
       <div>
-        <div class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Published</div>
-        <div class="text-sm font-bold text-slate-900">2026</div>
+        <div class="metadata-item-label">Published</div>
+        <div class="metadata-item-value">August 2026</div>
       </div>
       <div>
-        <div class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Domain</div>
-        <div class="text-sm font-bold text-slate-900">SEO Intelligence & ML</div>
+        <div class="metadata-item-label">Code Repository</div>
+        <div class="metadata-item-value"><a href="https://github.com/waqaramd55/Flyrank-ML-Internship" target="_blank" rel="noopener noreferrer">waqaramd55 / Flyrank-ML</a></div>
       </div>
     </div>
 
-    <!-- Key Metrics Grid -->
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-      <div class="bg-slate-50/80 border border-slate-200/80 rounded-xl p-5 hover:border-slate-300 hover:shadow-sm transition-all duration-200">
-        <div class="text-3xl sm:text-4xl font-extrabold text-emerald-600 tracking-tight mb-1">86.0%</div>
-        <div class="text-xs font-bold uppercase tracking-wider text-slate-500">Precision @ 50</div>
+    <!-- Compact Stat Strip (Pull-quote style metrics) -->
+    <div class="stat-strip">
+      <div class="stat-item">
+        <span class="stat-number highlight">86.0%</span>
+        <span class="stat-label">Precision @ 50</span>
       </div>
-      <div class="bg-slate-50/80 border border-slate-200/80 rounded-xl p-5 hover:border-slate-300 hover:shadow-sm transition-all duration-200">
-        <div class="text-3xl sm:text-4xl font-extrabold text-blue-600 tracking-tight mb-1">0.7483</div>
-        <div class="text-xs font-bold uppercase tracking-wider text-slate-500">ROC-AUC Score</div>
+      <div class="stat-item">
+        <span class="stat-number">0.7483</span>
+        <span class="stat-label">ROC-AUC Score</span>
       </div>
-      <div class="bg-slate-50/80 border border-slate-200/80 rounded-xl p-5 hover:border-slate-300 hover:shadow-sm transition-all duration-200">
-        <div class="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight mb-1">30,000</div>
-        <div class="text-xs font-bold uppercase tracking-wider text-slate-500">Content Items</div>
+      <div class="stat-item">
+        <span class="stat-number">30,000</span>
+        <span class="stat-label">Content Items</span>
       </div>
-      <div class="bg-slate-50/80 border border-slate-200/80 rounded-xl p-5 hover:border-slate-300 hover:shadow-sm transition-all duration-200">
-        <div class="text-3xl sm:text-4xl font-extrabold text-blue-600 tracking-tight mb-1">+28.4%</div>
-        <div class="text-xs font-bold uppercase tracking-wider text-slate-500">Lift Over Base Rate</div>
-      </div>
-    </div>
-  </section>
-
-  <!-- 00 ABSTRACT -->
-  <section id="abstract" class="bg-white border border-slate-200/90 rounded-2xl p-6 sm:p-10 shadow-sm space-y-4">
-    <div class="flex items-center gap-3 pb-4 border-b border-slate-100">
-      <span class="font-mono text-xs font-semibold text-blue-600 bg-blue-50 border border-blue-200/80 px-2.5 py-1 rounded-md">00</span>
-      <h2 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">Abstract</h2>
-    </div>
-    <div class="bg-blue-50/60 border border-blue-200/80 rounded-xl p-6 sm:p-8">
-      <p class="text-slate-700 text-base sm:text-lg leading-relaxed">
-        Organic search traffic naturally decays over time as published web content becomes stale, search query intent shifts, or competitors update their pages. In this research, we tackle the problem of scoring and ranking existing web pages to identify which URLs an editorial team should refresh first under fixed weekly operational bandwidth. Using the FlyRank anonymized search intelligence dataset — 30,000 content items across 32 client domains — we constructed a leakage-free feature matrix and built a gradient-boosted probability estimator evaluated under an out-of-domain client-grouped split (<code class="bg-white/80 border border-blue-200 text-slate-900 font-mono text-sm px-1.5 py-0.5 rounded">GroupShuffleSplit</code>). Our empirical results show that a <strong class="text-slate-900">HistGradientBoosting Model</strong> achieves <strong class="text-slate-900">Precision@50 of 86.00%</strong> and <strong class="text-slate-900">ROC-AUC of 0.7483</strong> on held-out test client domains — substantially outperforming both random guess baselines (57.58%) and hand-written heuristic rules (80.00%). We package these results into an interpretable <strong class="text-slate-900">Ranked Action Engine</strong> with human-readable reason codes to directly support content manager decision-making.
-      </p>
-    </div>
-  </section>
-
-  <!-- 01 INTRODUCTION -->
-  <section id="introduction" class="bg-white border border-slate-200/90 rounded-2xl p-6 sm:p-10 shadow-sm space-y-6">
-    <div class="flex items-center gap-3 pb-4 border-b border-slate-100">
-      <span class="font-mono text-xs font-semibold text-blue-600 bg-blue-50 border border-blue-200/80 px-2.5 py-1 rounded-md">01</span>
-      <h2 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">Introduction and Problem Statement</h2>
-    </div>
-    
-    <p class="text-slate-600 text-base leading-relaxed">
-      In enterprise SEO and content infrastructure, managing thousands of active URLs creates a critical resource allocation dilemma: <em class="text-slate-900 font-medium">out of a catalog of thousands of published articles, which 50 pages should an editorial team refresh or rewrite this week to stop organic traffic decay and maximize search ROI?</em>
-    </p>
-
-    <p class="text-slate-600 text-base leading-relaxed">
-      Relying on human intuition or static hand-written rules — such as flagging pages based purely on age — fails because search performance signals are complex, non-linear, and category-dependent. A high-traffic reference article may remain stable for over a year without updates, whereas a fast-moving buying guide can lose 50% of its organic clicks within 60 days.
-    </p>
-
-    <div class="bg-slate-50 border border-slate-200 rounded-xl p-5 flex items-start gap-4">
-      <div class="p-2 bg-blue-100 text-blue-700 rounded-lg shrink-0 mt-0.5">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-      </div>
-      <div>
-        <h4 class="text-sm font-bold text-slate-900 mb-1">Operational Decision Context</h4>
-        <p class="text-sm text-slate-600 leading-relaxed">
-          This work supports weekly editorial prioritization by assigning continuous decay risk probabilities <code class="font-mono text-xs bg-white border border-slate-200 px-1.5 py-0.5 rounded text-slate-800">P(Decline | X)</code> and human-auditable Action Playbook Labels to every published URL across multi-domain digital publishing portfolios.
-        </p>
+      <div class="stat-item">
+        <span class="stat-number highlight">+28.4%</span>
+        <span class="stat-label">Lift vs Base Rate</span>
       </div>
     </div>
-  </section>
+  </header>
 
-  <!-- 02 FEATURE SPECIFICATION DATA CARDS (REFACTORED 3-COLUMN COMPONENT) -->
-  <section id="data" class="bg-white border border-slate-200/90 rounded-2xl p-6 sm:p-10 shadow-sm space-y-6">
-    <div class="flex items-center justify-between pb-4 border-b border-slate-100 flex-wrap gap-4">
-      <div class="flex items-center gap-3">
-        <span class="font-mono text-xs font-semibold text-blue-600 bg-blue-50 border border-blue-200/80 px-2.5 py-1 rounded-md">02</span>
-        <h2 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">Feature Specification & Data Contract</h2>
+  <article>
+
+    <!-- SECTION 1. ABSTRACT -->
+    <section id="abstract">
+      <div class="section-head">
+        <span class="section-label">Section 1</span>
+        <h2 class="section-heading">Abstract</h2>
       </div>
-      <span class="text-xs font-semibold text-slate-500 bg-slate-100 px-3 py-1 rounded-full">30,000 Content Items &bull; 32 Domains</span>
-    </div>
-
-    <p class="text-slate-600 text-base leading-relaxed">
-      Our study utilizes the pseudonymized public-safe FlyRank ML Internship dataset. Data includes trailing 90-day search console metrics, analytics telemetry, content metadata, and observed performance outcomes.
-    </p>
-
-    <!-- Modular Stacked 3-Column Data Cards -->
-    <div class="space-y-4">
-      
-      <!-- Card 1: Feature Set (X) -->
-      <div class="bg-slate-50/70 border border-slate-200/80 rounded-xl p-5 sm:p-6 transition-all duration-200 hover:border-slate-300 hover:shadow-md hover:-translate-y-0.5">
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          
-          <!-- Col 1: Category Badge & Name (3 cols) -->
-          <div class="lg:col-span-3">
-            <span class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-blue-700 bg-blue-50 border border-blue-200/80 px-2.5 py-1 rounded-md mb-2">
-              Input Matrix
-            </span>
-            <h3 class="text-base font-bold text-slate-900">Feature Set (X)</h3>
-            <p class="text-xs text-slate-500 mt-1">Model predictor variables</p>
-          </div>
-
-          <!-- Col 2: Variables Chips (5 cols) -->
-          <div class="lg:col-span-5">
-            <div class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Technical Variables</div>
-            <div class="flex flex-wrap gap-1.5">
-              <span class="font-mono text-xs bg-white border border-slate-200 text-slate-800 px-2 py-1 rounded-md font-medium">word_count</span>
-              <span class="font-mono text-xs bg-white border border-slate-200 text-slate-800 px-2 py-1 rounded-md font-medium">search_volume</span>
-              <span class="font-mono text-xs bg-white border border-slate-200 text-slate-800 px-2 py-1 rounded-md font-medium">cpc</span>
-              <span class="font-mono text-xs bg-white border border-slate-200 text-slate-800 px-2 py-1 rounded-md font-medium">ctr</span>
-              <span class="font-mono text-xs bg-white border border-slate-200 text-slate-800 px-2 py-1 rounded-md font-medium">avg_position</span>
-              <span class="font-mono text-xs bg-white border border-slate-200 text-slate-800 px-2 py-1 rounded-md font-medium">impressions_90d</span>
-              <span class="font-mono text-xs bg-white border border-slate-200 text-slate-800 px-2 py-1 rounded-md font-medium">clicks_90d</span>
-              <span class="font-mono text-xs bg-white border border-slate-200 text-slate-800 px-2 py-1 rounded-md font-medium">days_since_last_update</span>
-              <span class="font-mono text-xs bg-white border border-slate-200 text-slate-800 px-2 py-1 rounded-md font-medium">engagement_rate</span>
-              <span class="font-mono text-xs bg-white border border-slate-200 text-slate-800 px-2 py-1 rounded-md font-medium">has_* flags</span>
-            </div>
-          </div>
-
-          <!-- Col 3: Operational Prose (4 cols) -->
-          <div class="lg:col-span-4">
-            <div class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Operational Handling</div>
-            <p class="text-sm text-slate-600 leading-relaxed">
-              Knowable strictly at decision moment <em class="font-serif">t</em>. Web traffic counts are log-transformed (<code class="font-mono text-xs bg-white border border-slate-200 px-1 py-0.5 rounded">np.log1p</code>) to stabilize heavy-tailed distributions. Missing values handled via binary indicator flags.
-            </p>
-          </div>
-
-        </div>
+      <div class="abstract-callout">
+        <p>Organic search traffic naturally decays over time as published web content becomes stale, search query intent shifts, or competitors update their pages. In this research, we tackle the problem of scoring and ranking existing web pages to identify which URLs an editorial team should refresh first under fixed weekly operational bandwidth. Using the FlyRank anonymized search intelligence dataset — 30,000 content items across 32 client domains — we constructed a leakage-free feature matrix and built a gradient-boosted probability estimator evaluated under an out-of-domain client-grouped split (<code>GroupShuffleSplit</code>). Our empirical results show that a <strong>HistGradientBoosting Model</strong> achieves <strong>Precision@50 of 86.00%</strong> and <strong>ROC-AUC of 0.7483</strong> on held-out test client domains — substantially outperforming both random guess baselines (57.58%) and hand-written heuristic rules (80.00%). We package these results into an interpretable <strong>Ranked Action Engine</strong> with human-readable reason titles to directly support content manager decision-making.</p>
       </div>
+    </section>
 
-      <!-- Card 2: Target Label (y) -->
-      <div class="bg-slate-50/70 border border-slate-200/80 rounded-xl p-5 sm:p-6 transition-all duration-200 hover:border-slate-300 hover:shadow-md hover:-translate-y-0.5">
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          
-          <!-- Col 1: Category Badge & Name -->
-          <div class="lg:col-span-3">
-            <span class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 border border-emerald-200/80 px-2.5 py-1 rounded-md mb-2">
-              Ground Truth
-            </span>
-            <h3 class="text-base font-bold text-slate-900">Target Label (y)</h3>
-            <p class="text-xs text-slate-500 mt-1">Binary performance outcome</p>
-          </div>
-
-          <!-- Col 2: Variables Chips -->
-          <div class="lg:col-span-5">
-            <div class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Target Identifier</div>
-            <div class="flex flex-wrap gap-1.5">
-              <span class="font-mono text-xs bg-white border border-emerald-200 text-emerald-900 font-semibold px-2.5 py-1 rounded-md">target_is_declining</span>
-            </div>
-          </div>
-
-          <!-- Col 3: Operational Prose -->
-          <div class="lg:col-span-4">
-            <div class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Observation Window</div>
-            <p class="text-sm text-slate-600 leading-relaxed">
-              Observed binary indicator — 1 if organic clicks or impressions drop 15% or more in the future 30-day window, 0 otherwise. Measured strictly in future outcome period [t, t+30].
-            </p>
-          </div>
-
-        </div>
+    <!-- SECTION 2. INTRODUCTION -->
+    <section id="introduction">
+      <div class="section-head">
+        <span class="section-label">Section 2</span>
+        <h2 class="section-heading">Introduction and Problem Statement</h2>
       </div>
+      <p>In enterprise SEO and content infrastructure, managing thousands of active URLs creates a critical resource allocation dilemma: <em>out of a catalog of thousands of published articles, which 50 pages should an editorial team refresh or rewrite this week to stop organic traffic decay and maximize search ROI?</em></p>
+      <p>Relying on human intuition or static hand-written rules — such as flagging pages based purely on age — fails because search performance signals are complex, non-linear, and category-dependent. A high-traffic reference article may remain stable for over a year without updates, whereas a fast-moving buying guide can lose 50% of its organic clicks within 60 days.</p>
+      <p><strong>Operational Decision Context:</strong> This work supports weekly editorial prioritization by assigning continuous decay risk probabilities <code>P(Decline | X)</code> and human-auditable Action Playbook Labels to every published URL across multi-domain digital publishing portfolios.</p>
+    </section>
 
-      <!-- Card 3: Context Pseudonyms -->
-      <div class="bg-slate-50/70 border border-slate-200/80 rounded-xl p-5 sm:p-6 transition-all duration-200 hover:border-slate-300 hover:shadow-md hover:-translate-y-0.5">
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          
-          <!-- Col 1: Category Badge & Name -->
-          <div class="lg:col-span-3">
-            <span class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-700 bg-slate-200/70 border border-slate-300 px-2.5 py-1 rounded-md mb-2">
-              Grouping Metadata
-            </span>
-            <h3 class="text-base font-bold text-slate-900">Context Identifiers</h3>
-            <p class="text-xs text-slate-500 mt-1">Split & join keys</p>
-          </div>
-
-          <!-- Col 2: Variables Chips -->
-          <div class="lg:col-span-5">
-            <div class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Pseudonym Keys</div>
-            <div class="flex flex-wrap gap-1.5">
-              <span class="font-mono text-xs bg-white border border-slate-200 text-slate-800 px-2 py-1 rounded-md font-medium">content_id</span>
-              <span class="font-mono text-xs bg-white border border-slate-200 text-slate-800 px-2 py-1 rounded-md font-medium">client_id</span>
-            </div>
-          </div>
-
-          <!-- Col 3: Operational Prose -->
-          <div class="lg:col-span-4">
-            <div class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Usage Guarantee</div>
-            <p class="text-sm text-slate-600 leading-relaxed">
-              Used exclusively for dataset joins and client-grouped cross-validation splitting. Never passed as model inputs.
-            </p>
-          </div>
-
-        </div>
+    <!-- SECTION 3. DATA CONTRACT & FEATURE SPECIFICATION -->
+    <section id="data-spec">
+      <div class="section-head">
+        <span class="section-label">Section 3</span>
+        <h2 class="section-heading">Data Specification and Contract</h2>
       </div>
+      <p>Our study utilizes the pseudonymized public-safe FlyRank ML Internship dataset comprising 30,000 content items across 32 client domains. Data includes trailing 90-day search console metrics, analytics telemetry, content metadata, and observed performance outcomes.</p>
 
-      <!-- Card 4: Excluded Fields (Red Warning Highlight Card) -->
-      <div class="bg-rose-50/60 border border-rose-200/90 rounded-xl p-5 sm:p-6 transition-all duration-200 hover:border-rose-300 hover:shadow-md hover:-translate-y-0.5">
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          
-          <!-- Col 1: Category Badge & Name -->
-          <div class="lg:col-span-3">
-            <span class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-rose-800 bg-rose-100 border border-rose-200 px-2.5 py-1 rounded-md mb-2">
-              Direct Leakage
-            </span>
-            <h3 class="text-base font-bold text-rose-950">Excluded Fields</h3>
-            <p class="text-xs text-rose-700/80 mt-1">Audit excluded predictors</p>
-          </div>
-
-          <!-- Col 2: Variables Chips -->
-          <div class="lg:col-span-5">
-            <div class="text-xs font-semibold text-rose-800/80 uppercase tracking-wider mb-2">Excluded Variables</div>
-            <div class="flex flex-wrap gap-1.5">
-              <span class="font-mono text-xs bg-white border border-rose-200 text-rose-800 font-semibold px-2 py-1 rounded-md line-through">trend_direction</span>
-              <span class="font-mono text-xs bg-white border border-rose-200 text-rose-800 font-semibold px-2 py-1 rounded-md line-through">trend_pct</span>
-              <span class="font-mono text-xs bg-white border border-rose-200 text-rose-800 font-semibold px-2 py-1 rounded-md line-through">is_declining_label</span>
-            </div>
-          </div>
-
-          <!-- Col 3: Operational Prose -->
-          <div class="lg:col-span-4">
-            <div class="text-xs font-semibold text-rose-800/80 uppercase tracking-wider mb-2">Leakage Defense</div>
-            <p class="text-sm text-rose-900 leading-relaxed">
-              <strong>STRICT EXCLUSION:</strong> Computed directly from future outcome windows. Including them causes artificial 1.00 ROC-AUC leakage. Strictly removed from all training runs.
-            </p>
-          </div>
-
-        </div>
-      </div>
-
-    </div>
-  </section>
-
-  <!-- 03 METHODOLOGY -->
-  <section id="methodology" class="bg-white border border-slate-200/90 rounded-2xl p-6 sm:p-10 shadow-sm space-y-6">
-    <div class="flex items-center gap-3 pb-4 border-b border-slate-100">
-      <span class="font-mono text-xs font-semibold text-blue-600 bg-blue-50 border border-blue-200/80 px-2.5 py-1 rounded-md">03</span>
-      <h2 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">Methodology & Validation Design</h2>
-    </div>
-    
-    <p class="text-slate-600 text-base leading-relaxed">
-      To ensure zero data leakage and guarantee real-world generalization across diverse client websites, our methodology enforces three core engineering principles:
-    </p>
-
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
-      <div class="bg-slate-50/70 border border-slate-200/80 rounded-xl p-6 hover:border-slate-300 hover:shadow-sm transition-all duration-200">
-        <span class="font-mono text-xs font-bold text-blue-600 bg-blue-50 border border-blue-200/80 px-2 py-0.5 rounded mb-3 inline-block">01</span>
-        <h3 class="text-base font-bold text-slate-900 mb-2">Log Transformations</h3>
-        <p class="text-sm text-slate-600 leading-relaxed">
-          Impression and click distributions span multiple orders of magnitude (median impressions: 731; max: 517,715). We apply log transformations to normalize feature variance before model fitting.
-        </p>
-      </div>
-
-      <div class="bg-slate-50/70 border border-slate-200/80 rounded-xl p-6 hover:border-slate-300 hover:shadow-sm transition-all duration-200">
-        <span class="font-mono text-xs font-bold text-blue-600 bg-blue-50 border border-blue-200/80 px-2 py-0.5 rounded mb-3 inline-block">02</span>
-        <h3 class="text-base font-bold text-slate-900 mb-2">Grouped Client Split</h3>
-        <p class="text-sm text-slate-600 leading-relaxed">
-          We partition the dataset by <code class="font-mono text-xs bg-white border border-slate-200 px-1 py-0.5 rounded">client_id</code> into a 24,679-row Training Set (25 clients) and a 5,321-row Held-Out Test Set (7 unseen clients) using <code class="font-mono text-xs bg-white border border-slate-200 px-1 py-0.5 rounded">GroupShuffleSplit</code>.
-        </p>
-      </div>
-
-      <div class="bg-slate-50/70 border border-slate-200/80 rounded-xl p-6 hover:border-slate-300 hover:shadow-sm transition-all duration-200">
-        <span class="font-mono text-xs font-bold text-blue-600 bg-blue-50 border border-blue-200/80 px-2 py-0.5 rounded mb-3 inline-block">03</span>
-        <h3 class="text-base font-bold text-slate-900 mb-2">Leakage Audit</h3>
-        <p class="text-sm text-slate-600 leading-relaxed">
-          We ran train-with-suspect leakage tests. Injecting <code class="font-mono text-xs bg-white border border-slate-200 px-1 py-0.5 rounded">trend_pct</code> caused ROC-AUC to explode artificially to 1.0000. Removing it restored our clean ROC-AUC of 0.7483.
-        </p>
-      </div>
-    </div>
-  </section>
-
-  <!-- 04 RESULTS (ENTERPRISE DASHBOARD STYLE TABLE) -->
-  <section id="results" class="bg-white border border-slate-200/90 rounded-2xl p-6 sm:p-10 shadow-sm space-y-6">
-    <div class="flex items-center justify-between pb-4 border-b border-slate-100 flex-wrap gap-4">
-      <div class="flex items-center gap-3">
-        <span class="font-mono text-xs font-semibold text-blue-600 bg-blue-50 border border-blue-200/80 px-2.5 py-1 rounded-md">04</span>
-        <h2 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">Empirical Model vs. Baseline Results</h2>
-      </div>
-      <span class="text-xs font-semibold text-slate-500 bg-slate-100 px-3 py-1 rounded-full">Evaluated on 7 Unseen Client Domains</span>
-    </div>
-
-    <p class="text-slate-600 text-base leading-relaxed">
-      All models were trained on the training client set and evaluated on the <strong class="text-slate-900">held-out test set (7 unseen clients)</strong> using identical split boundaries and evaluation metrics:
-    </p>
-
-    <!-- Table Container Card -->
-    <div class="border border-slate-200 rounded-xl overflow-hidden shadow-xs">
-      <div class="overflow-x-auto">
-        <table class="w-full text-left text-sm">
-          <thead class="bg-slate-50/90 text-xs font-bold uppercase tracking-wider text-slate-500 border-b border-slate-200">
+      <!-- Clean Academic Data Table -->
+      <div class="publication-table-container">
+        <table class="publication-table">
+          <caption>Table 1. Feature matrix contract, target definitions, and data handling rules.</caption>
+          <thead>
             <tr>
-              <th class="py-3.5 px-5">Model / Estimator</th>
-              <th class="py-3.5 px-5">ROC-AUC</th>
-              <th class="py-3.5 px-5">PR-AUC</th>
-              <th class="py-3.5 px-5">Precision @ 10</th>
-              <th class="py-3.5 px-5">Precision @ 20</th>
-              <th class="py-3.5 px-5">Precision @ 50</th>
-              <th class="py-3.5 px-5">Precision @ 100</th>
+              <th style="width: 22%;">Field Category</th>
+              <th style="width: 40%;">Technical Variables</th>
+              <th style="width: 38%;">Justification & Operational Handling</th>
             </tr>
           </thead>
-          <tbody class="divide-y divide-slate-100 text-slate-700">
-            <tr class="hover:bg-slate-50/60 transition-colors">
-              <td class="py-3.5 px-5 font-medium text-slate-900">Random Base Rate</td>
-              <td class="py-3.5 px-5 font-mono text-xs">0.5000</td>
-              <td class="py-3.5 px-5 font-mono text-xs">0.5758</td>
-              <td class="py-3.5 px-5 font-mono text-xs">57.58%</td>
-              <td class="py-3.5 px-5 font-mono text-xs">57.58%</td>
-              <td class="py-3.5 px-5 font-mono text-xs">57.58%</td>
-              <td class="py-3.5 px-5 font-mono text-xs">57.58%</td>
+          <tbody>
+            <tr>
+              <td><strong>Feature Set (X)</strong></td>
+              <td><code>word_count</code>, <code>search_volume</code>, <code>cpc</code>, <code>ctr</code>, <code>avg_position</code>, <code>impressions_90d</code>, <code>clicks_90d</code>, <code>days_since_last_update</code>, <code>engagement_rate</code>, <code>has_*</code> flags</td>
+              <td>Knowable strictly at decision moment <em>t</em>. Traffic metrics log-transformed (<code>np.log1p</code>) to handle heavy tails. Missing values handled via indicator flags.</td>
             </tr>
-            <tr class="hover:bg-slate-50/60 transition-colors">
-              <td class="py-3.5 px-5 font-medium text-slate-900">Rule Baseline (Heuristic)</td>
-              <td class="py-3.5 px-5 font-mono text-xs">0.6127</td>
-              <td class="py-3.5 px-5 font-mono text-xs">0.6406</td>
-              <td class="py-3.5 px-5 font-mono text-xs">100.00%</td>
-              <td class="py-3.5 px-5 font-mono text-xs">95.00%</td>
-              <td class="py-3.5 px-5 font-mono text-xs">80.00%</td>
-              <td class="py-3.5 px-5 font-mono text-xs">70.00%</td>
+            <tr>
+              <td><strong>Target Label (y)</strong></td>
+              <td><code>target_is_declining</code></td>
+              <td>Observed binary indicator — 1 if organic clicks/impressions drop 15%+ in future 30-day window [t, t+30], 0 otherwise.</td>
             </tr>
-            <tr class="hover:bg-slate-50/60 transition-colors">
-              <td class="py-3.5 px-5 font-medium text-slate-900">Logistic Regression</td>
-              <td class="py-3.5 px-5 font-mono text-xs">0.6720</td>
-              <td class="py-3.5 px-5 font-mono text-xs">0.6865</td>
-              <td class="py-3.5 px-5 font-mono text-xs">100.00%</td>
-              <td class="py-3.5 px-5 font-mono text-xs">100.00%</td>
-              <td class="py-3.5 px-5 font-mono text-xs">82.00%</td>
-              <td class="py-3.5 px-5 font-mono text-xs">78.00%</td>
+            <tr>
+              <td><strong>Context Keys</strong></td>
+              <td><code>content_id</code>, <code>client_id</code></td>
+              <td>Used exclusively for joins and client-grouped splits (<code>GroupShuffleSplit</code>). Never passed as model inputs.</td>
             </tr>
-            <tr class="hover:bg-slate-50/60 transition-colors">
-              <td class="py-3.5 px-5 font-medium text-slate-900">Random Forest Classifier</td>
-              <td class="py-3.5 px-5 font-mono text-xs">0.7202</td>
-              <td class="py-3.5 px-5 font-mono text-xs">0.7291</td>
-              <td class="py-3.5 px-5 font-mono text-xs">100.00%</td>
-              <td class="py-3.5 px-5 font-mono text-xs">100.00%</td>
-              <td class="py-3.5 px-5 font-mono text-xs">84.00%</td>
-              <td class="py-3.5 px-5 font-mono text-xs">80.00%</td>
-            </tr>
-            <tr class="bg-emerald-50/70 hover:bg-emerald-50 font-bold border-l-4 border-l-emerald-600 text-slate-900">
-              <td class="py-3.5 px-5 flex items-center gap-2">
-                <span>HistGradientBoosting</span>
-                <span class="text-xs font-semibold bg-emerald-600 text-white px-2 py-0.5 rounded-full uppercase tracking-wider">Best Model</span>
-              </td>
-              <td class="py-3.5 px-5 font-mono text-xs text-emerald-800">0.7483</td>
-              <td class="py-3.5 px-5 font-mono text-xs text-emerald-800">0.7516</td>
-              <td class="py-3.5 px-5 font-mono text-xs text-emerald-800">100.00%</td>
-              <td class="py-3.5 px-5 font-mono text-xs text-emerald-800">100.00%</td>
-              <td class="py-3.5 px-5">
-                <div class="flex items-center gap-3">
-                  <span class="font-mono text-xs text-emerald-800 font-bold">86.00%</span>
-                  <div class="w-16 h-2 bg-emerald-200 rounded-full overflow-hidden">
-                    <div class="h-full bg-emerald-600 rounded-full" style="width: 86%;"></div>
-                  </div>
-                </div>
-              </td>
-              <td class="py-3.5 px-5 font-mono text-xs text-emerald-800">82.00%</td>
+            <tr class="excluded-row">
+              <td><strong>Excluded Fields</strong></td>
+              <td><code>trend_direction</code>, <code>trend_pct</code>, <code>is_declining_label</code></td>
+              <td><strong>DIRECT LEAKAGE:</strong> Computed directly from future outcome window [t, t+30]. Strictly excluded from training matrices.</td>
             </tr>
           </tbody>
         </table>
       </div>
-    </div>
+    </section>
 
-    <div class="bg-emerald-50/70 border border-emerald-200/80 rounded-xl p-5 flex items-start gap-4">
-      <div class="p-2 bg-emerald-600 text-white rounded-lg shrink-0 mt-0.5">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg>
+    <!-- SECTION 4. METHODOLOGY -->
+    <section id="methodology">
+      <div class="section-head">
+        <span class="section-label">Section 4</span>
+        <h2 class="section-heading">Methodology and Validation Design</h2>
       </div>
-      <div>
-        <h4 class="text-sm font-bold text-emerald-950 mb-0.5">Key Empirical Finding</h4>
-        <p class="text-sm text-emerald-900 leading-relaxed">
-          HistGradientBoosting achieved <strong>Precision@50 of 86.00%</strong> on held-out test client domains, delivering a <strong>+6.00% precision gain over heuristic rule baselines</strong> and a <strong>+28.42% lift over random base rates</strong>.
-        </p>
-      </div>
-    </div>
-  </section>
+      <p>To ensure zero data leakage and guarantee real-world generalization across diverse client websites, our methodology enforces three core engineering principles:</p>
 
-  <!-- 05 LIMITATIONS -->
-  <section id="limitations" class="bg-white border border-slate-200/90 rounded-2xl p-6 sm:p-10 shadow-sm space-y-6">
-    <div class="flex items-center gap-3 pb-4 border-b border-slate-100">
-      <span class="font-mono text-xs font-semibold text-blue-600 bg-blue-50 border border-blue-200/80 px-2.5 py-1 rounded-md">05</span>
-      <h2 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">Limitations & Operational Scope</h2>
-    </div>
-
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
-      <div class="bg-slate-50/70 border border-slate-200/80 rounded-xl p-6 border-l-4 border-l-blue-600">
-        <h3 class="text-base font-bold text-slate-900 mb-1">No Causal Guarantee</h3>
-        <p class="text-sm text-slate-600 leading-relaxed">
-          This paper demonstrates empirical statistical association between pre-decision search telemetry and future organic performance drop. It does not prove that executing a content refresh will causally guarantee traffic recovery in all cases.
-        </p>
-      </div>
-
-      <div class="bg-slate-50/70 border border-slate-200/80 rounded-xl p-6 border-l-4 border-l-blue-600">
-        <h3 class="text-base font-bold text-slate-900 mb-1">No Engine Reverse-Engineering</h3>
-        <p class="text-sm text-slate-600 leading-relaxed">
-          The model scores content decay risk based on historical client telemetry; it does not claim to predict or replicate Google's internal search ranking algorithms.
-        </p>
-      </div>
-
-      <div class="bg-slate-50/70 border border-slate-200/80 rounded-xl p-6 border-l-4 border-l-blue-600">
-        <h3 class="text-base font-bold text-slate-900 mb-1">Decision Support Only</h3>
-        <p class="text-sm text-slate-600 leading-relaxed">
-          Model outputs serve strictly as evidence-based recommendations to prioritize human editorial review queues, not as automated publication triggers.
-        </p>
-      </div>
-    </div>
-  </section>
-
-  <!-- 06 PLAYBOOK (REFINED 2-COLUMN GRID CARDS) -->
-  <section id="playbook" class="bg-white border border-slate-200/90 rounded-2xl p-6 sm:p-10 shadow-sm space-y-6">
-    <div class="flex items-center justify-between pb-4 border-b border-slate-100 flex-wrap gap-4">
-      <div class="flex items-center gap-3">
-        <span class="font-mono text-xs font-semibold text-blue-600 bg-blue-50 border border-blue-200/80 px-2.5 py-1 rounded-md">06</span>
-        <h2 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">Ranked Action Engine & Playbook</h2>
-      </div>
-      <span class="text-xs font-mono text-slate-500 bg-slate-100 px-3 py-1 rounded-full">P(Decline | X) Intervention Rules</span>
-    </div>
-
-    <p class="text-slate-600 text-base leading-relaxed">
-      The continuous probability score <code class="font-mono text-xs bg-slate-100 px-1.5 py-0.5 rounded text-slate-800">P(Decline | X)</code> is paired with search feature signatures to generate human-readable reason titles and actionable interventions:
-    </p>
-
-    <!-- 2-Column Playbook Grid -->
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-      
-      <!-- Card 1 -->
-      <div class="bg-slate-50/70 border border-slate-200/80 rounded-xl p-6 flex flex-col justify-between gap-4 transition-all duration-200 hover:border-slate-300 hover:shadow-md hover:-translate-y-0.5">
-        <div class="flex items-center justify-between gap-3">
-          <h3 class="text-base font-bold text-slate-900">Decay High Exposure</h3>
-          <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200">P1 Urgent</span>
-        </div>
-        <p class="text-sm text-slate-600 leading-relaxed">
-          High decay risk (P ≥ 0.65), high impressions (≥ 2,000), stale content (≥ 90 days since last update).
-        </p>
-        <div>
-          <span class="inline-block font-mono text-xs font-semibold bg-white text-slate-800 border border-slate-200 px-3 py-1.5 rounded-lg shadow-2xs">
-            Action: Refresh Content
-          </span>
-        </div>
-      </div>
-
-      <!-- Card 2 -->
-      <div class="bg-slate-50/70 border border-slate-200/80 rounded-xl p-6 flex flex-col justify-between gap-4 transition-all duration-200 hover:border-slate-300 hover:shadow-md hover:-translate-y-0.5">
-        <div class="flex items-center justify-between gap-3">
-          <h3 class="text-base font-bold text-slate-900">Striking Distance Slip</h3>
-          <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200">P2 High</span>
-        </div>
-        <p class="text-sm text-slate-600 leading-relaxed">
-          Moderate decay probability (P ≥ 0.55), average search position in striking distance (11–20), sub-optimal CTR (&lt; 0.5%).
-        </p>
-        <div>
-          <span class="inline-block font-mono text-xs font-semibold bg-white text-slate-800 border border-slate-200 px-3 py-1.5 rounded-lg shadow-2xs">
-            Action: Rewrite Snippet & Title
-          </span>
-        </div>
-      </div>
-
-      <!-- Card 3 -->
-      <div class="bg-slate-50/70 border border-slate-200/80 rounded-xl p-6 flex flex-col justify-between gap-4 transition-all duration-200 hover:border-slate-300 hover:shadow-md hover:-translate-y-0.5">
-        <div class="flex items-center justify-between gap-3">
-          <h3 class="text-base font-bold text-slate-900">High Impressions Low CTR</h3>
-          <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200">P2 High</span>
-        </div>
-        <p class="text-sm text-slate-600 leading-relaxed">
-          Top 10 ranking position (≤ 10), high search impression volume (≥ 1,000), but poor CTR (&lt; 0.2%).
-        </p>
-        <div>
-          <span class="inline-block font-mono text-xs font-semibold bg-white text-slate-800 border border-slate-200 px-3 py-1.5 rounded-lg shadow-2xs">
-            Action: Improve Intent Alignment
-          </span>
-        </div>
-      </div>
-
-      <!-- Card 4 -->
-      <div class="bg-slate-50/70 border border-slate-200/80 rounded-xl p-6 flex flex-col justify-between gap-4 transition-all duration-200 hover:border-slate-300 hover:shadow-md hover:-translate-y-0.5">
-        <div class="flex items-center justify-between gap-3">
-          <h3 class="text-base font-bold text-slate-900">Deep Rank Stale Content</h3>
-          <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200">P3 Medium</span>
-        </div>
-        <p class="text-sm text-slate-600 leading-relaxed">
-          Low ranking position (&gt; 30), severely stale content (≥ 180 days), zero organic click activity.
-        </p>
-        <div>
-          <span class="inline-block font-mono text-xs font-semibold bg-white text-slate-800 border border-slate-200 px-3 py-1.5 rounded-lg shadow-2xs">
-            Action: Merge or Prune Page
-          </span>
-        </div>
-      </div>
-
-      <!-- Card 5 -->
-      <div class="bg-slate-50/70 border border-slate-200/80 rounded-xl p-6 flex flex-col justify-between gap-4 transition-all duration-200 hover:border-slate-300 hover:shadow-md hover:-translate-y-0.5 md:col-span-2">
-        <div class="flex items-center justify-between gap-3">
-          <h3 class="text-base font-bold text-slate-900">Evergreen High Performer</h3>
-          <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">P4 Low</span>
-        </div>
-        <p class="text-sm text-slate-600 leading-relaxed">
-          Low decay risk (P &lt; 0.35), strong search position (≤ 10), high click-through rate (≥ 0.5%).
-        </p>
-        <div>
-          <span class="inline-block font-mono text-xs font-semibold bg-white text-slate-800 border border-slate-200 px-3 py-1.5 rounded-lg shadow-2xs">
-            Action: Protect & Monitor
-          </span>
-        </div>
-      </div>
-
-    </div>
-  </section>
-
-  <!-- 07 SAFEGUARDS -->
-  <section id="safeguards" class="bg-white border border-slate-200/90 rounded-2xl p-6 sm:p-10 shadow-sm space-y-6">
-    <div class="flex items-center gap-3 pb-4 border-b border-slate-100">
-      <span class="font-mono text-xs font-semibold text-blue-600 bg-blue-50 border border-blue-200/80 px-2.5 py-1 rounded-md">07</span>
-      <h2 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">Automation Safeguards & Operational Guardrails</h2>
-    </div>
-
-    <p class="text-slate-600 text-base leading-relaxed">
-      To prevent destructive side-effects in production CMS environments, the action engine mandates strict operational guardrails:
-    </p>
-
-    <div class="bg-amber-50/60 border border-amber-200/80 rounded-xl p-6 sm:p-8 space-y-4">
-      <div class="flex items-center gap-2.5 text-amber-900 font-bold text-base">
-        <svg class="w-5 h-5 text-amber-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
-        Operational Guardrails & Automation No-Go List
-      </div>
-
-      <div class="space-y-3">
-        <div class="bg-white border border-amber-200/60 rounded-lg p-4 flex items-start gap-3 text-sm text-amber-950">
-          <span class="font-mono font-bold text-amber-600 shrink-0">01.</span>
-          <span><strong>Manual SEO Audit Required:</strong> Never execute automated deletion or 301-redirects on any URL without human SEO review.</span>
+      <div class="editorial-grid">
+        <div class="editorial-card">
+          <span class="editorial-card-num">Principle 01</span>
+          <h3>Log Transformations</h3>
+          <p>Impression and click distributions span multiple orders of magnitude (median impressions: 731; max: 517,715). We compute <code>log_impressions_90d = np.log1p(impressions_90d)</code> to normalize variance.</p>
         </div>
 
-        <div class="bg-white border border-amber-200/60 rounded-lg p-4 flex items-start gap-3 text-sm text-amber-950">
-          <span class="font-mono font-bold text-amber-600 shrink-0">02.</span>
-          <span><strong>Editorial Review Mandatory:</strong> Never auto-publish unedited LLM-generated rewrites directly to production content endpoints.</span>
+        <div class="editorial-card">
+          <span class="editorial-card-num">Principle 02</span>
+          <h3>Grouped Client Split</h3>
+          <p>We partition dataset by <code>client_id</code> into a 24,679-row Training Set (25 clients) and a 5,321-row Held-Out Test Set (7 unseen clients) via <code>GroupShuffleSplit</code> to test zero-shot domain transfer.</p>
         </div>
 
-        <div class="bg-white border border-amber-200/60 rounded-lg p-4 flex items-start gap-3 text-sm text-amber-950">
-          <span class="font-mono font-bold text-amber-600 shrink-0">03.</span>
-          <span><strong>Exempt Critical Commercial Pages:</strong> Exclude core pricing pages, conversion funnels, and branded product pages from automated pruning policies regardless of staleness.</span>
+        <div class="editorial-card">
+          <span class="editorial-card-num">Principle 03</span>
+          <h3>Leakage Audit</h3>
+          <p>Adversarial leakage checks confirmed that injecting <code>trend_pct</code> artificially inflates ROC-AUC to 1.0000. Excluding future-derived fields yields clean, honest test performance (ROC-AUC 0.7483).</p>
         </div>
       </div>
-    </div>
-  </section>
+    </section>
 
-  <!-- 08 REPRODUCIBILITY & CODE -->
-  <section id="reproducibility" class="bg-white border border-slate-200/90 rounded-2xl p-6 sm:p-10 shadow-sm space-y-6">
-    <div class="flex items-center gap-3 pb-4 border-b border-slate-100">
-      <span class="font-mono text-xs font-semibold text-blue-600 bg-blue-50 border border-blue-200/80 px-2.5 py-1 rounded-md">08</span>
-      <h2 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">Reproducibility & Code Artifacts</h2>
-    </div>
+    <!-- SECTION 5. RESULTS -->
+    <section id="results">
+      <div class="section-head">
+        <span class="section-label">Section 5</span>
+        <h2 class="section-heading">Empirical Model vs. Baseline Results</h2>
+      </div>
+      <p>All candidate models were trained on the 25 training client domains and evaluated on the <strong>unseen held-out client test set (7 clients)</strong> using identical split boundaries and decision metrics:</p>
 
-    <p class="text-slate-600 text-base leading-relaxed">
-      All data preprocessing pipelines, signal audits, model training routines, and action engine code are fully open-source and reproducible:
-    </p>
+      <!-- Publication Table for Results -->
+      <div class="publication-table-container">
+        <table class="publication-table">
+          <caption>Table 2. Out-of-domain evaluation on 7 held-out client domains (5,321 content items). Higher is better.</caption>
+          <thead>
+            <tr>
+              <th>Model / Estimator</th>
+              <th class="num-col">ROC-AUC</th>
+              <th class="num-col">PR-AUC</th>
+              <th class="num-col">P @ 10</th>
+              <th class="num-col">P @ 20</th>
+              <th class="num-col">P @ 50</th>
+              <th class="num-col">P @ 100</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Random Base Rate</td>
+              <td class="num-col">0.5000</td>
+              <td class="num-col">0.5758</td>
+              <td class="num-col">57.58%</td>
+              <td class="num-col">57.58%</td>
+              <td class="num-col">57.58%</td>
+              <td class="num-col">57.58%</td>
+            </tr>
+            <tr>
+              <td>Rule Baseline (Heuristic)</td>
+              <td class="num-col">0.6127</td>
+              <td class="num-col">0.6406</td>
+              <td class="num-col">100.00%</td>
+              <td class="num-col">95.00%</td>
+              <td class="num-col">80.00%</td>
+              <td class="num-col">70.00%</td>
+            </tr>
+            <tr>
+              <td>Logistic Regression</td>
+              <td class="num-col">0.6720</td>
+              <td class="num-col">0.6865</td>
+              <td class="num-col">100.00%</td>
+              <td class="num-col">100.00%</td>
+              <td class="num-col">82.00%</td>
+              <td class="num-col">78.00%</td>
+            </tr>
+            <tr>
+              <td>Random Forest Classifier</td>
+              <td class="num-col">0.7202</td>
+              <td class="num-col">0.7291</td>
+              <td class="num-col">100.00%</td>
+              <td class="num-col">100.00%</td>
+              <td class="num-col">84.00%</td>
+              <td class="num-col">80.00%</td>
+            </tr>
+            <tr class="best-model-row">
+              <td><strong>HistGradientBoosting (Best)</strong></td>
+              <td class="num-col"><strong>0.7483</strong></td>
+              <td class="num-col"><strong>0.7516</strong></td>
+              <td class="num-col"><strong>100.00%</strong></td>
+              <td class="num-col"><strong>100.00%</strong></td>
+              <td class="num-col"><strong>86.00%</strong></td>
+              <td class="num-col"><strong>82.00%</strong></td>
+            </tr>
+          </tbody>
+          <tfoot>
+            <tr>
+              <td colspan="7">Note: HistGradientBoosting yields Precision@50 = 86.00%, delivering a +6.00% precision gain over heuristic rules and +28.42% lift over random guess.</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </section>
 
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-      <a href="https://github.com/waqaramd55/Flyrank-ML-Internship/blob/main/work/notebooks/capstone.ipynb" target="_blank" rel="noopener noreferrer" class="group bg-slate-50/70 border border-slate-200/80 rounded-xl p-5 flex flex-col justify-between gap-3 hover:border-blue-300 hover:bg-blue-50/40 hover:-translate-y-0.5 transition-all duration-200">
-        <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Master Pipeline</span>
-        <span class="font-mono text-sm font-semibold text-blue-600 group-hover:text-blue-700">capstone.ipynb</span>
-        <span class="text-xs font-medium text-slate-500 group-hover:text-blue-600 flex items-center gap-1">View Notebook &rarr;</span>
-      </a>
+    <!-- SECTION 6. SCOPE & LIMITATIONS -->
+    <section id="limitations">
+      <div class="section-head">
+        <span class="section-label">Section 6</span>
+        <h2 class="section-heading">Operational Scope and Limitations</h2>
+      </div>
+      <p>In alignment with academic research discipline, we explicitly outline what this study claims and does not claim:</p>
 
-      <a href="https://github.com/waqaramd55/Flyrank-ML-Internship/blob/main/work/notebooks/w05_model.ipynb" target="_blank" rel="noopener noreferrer" class="group bg-slate-50/70 border border-slate-200/80 rounded-xl p-5 flex flex-col justify-between gap-3 hover:border-blue-300 hover:bg-blue-50/40 hover:-translate-y-0.5 transition-all duration-200">
-        <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Model Training</span>
-        <span class="font-mono text-sm font-semibold text-blue-600 group-hover:text-blue-700">w05_model.ipynb</span>
-        <span class="text-xs font-medium text-slate-500 group-hover:text-blue-600 flex items-center gap-1">View Notebook &rarr;</span>
-      </a>
+      <ul style="padding-left: 20px; margin-bottom: 20px; color: var(--text-muted);">
+        <li style="margin-bottom: 10px;"><strong>No Causal Guarantee:</strong> This paper demonstrates empirical statistical association between pre-decision search telemetry and future organic performance drop. It does not prove that executing a content refresh will causally guarantee traffic recovery.</li>
+        <li style="margin-bottom: 10px;"><strong>No Ranking Engine Reverse-Engineering:</strong> The model scores content decay risk based on historical client telemetry; it does not claim to predict or replicate internal search engine ranking algorithms.</li>
+        <li style="margin-bottom: 10px;"><strong>Decision Support Only:</strong> Model outputs serve strictly as evidence-based recommendations to prioritize human editorial review queues, not as automated publication triggers.</li>
+      </ul>
+    </section>
 
-      <a href="https://github.com/waqaramd55/Flyrank-ML-Internship/blob/main/work/notebooks/w07_action_playbook.ipynb" target="_blank" rel="noopener noreferrer" class="group bg-slate-50/70 border border-slate-200/80 rounded-xl p-5 flex flex-col justify-between gap-3 hover:border-blue-300 hover:bg-blue-50/40 hover:-translate-y-0.5 transition-all duration-200">
-        <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Action Engine</span>
-        <span class="font-mono text-sm font-semibold text-blue-600 group-hover:text-blue-700">w07_action_playbook.ipynb</span>
-        <span class="text-xs font-medium text-slate-500 group-hover:text-blue-600 flex items-center gap-1">View Notebook &rarr;</span>
-      </a>
+    <!-- SECTION 7. ACTION PLAYBOOK -->
+    <section id="action-engine">
+      <div class="section-head">
+        <span class="section-label">Section 7</span>
+        <h2 class="section-heading">Ranked Action Engine and Playbook</h2>
+      </div>
+      <p>The probability score <code>P(Decline | X)</code> is paired with search feature signatures to assign transparent human-readable reason titles and recommended intervention actions:</p>
 
-      <a href="https://github.com/waqaramd55/Flyrank-ML-Internship" target="_blank" rel="noopener noreferrer" class="group bg-slate-50/70 border border-slate-200/80 rounded-xl p-5 flex flex-col justify-between gap-3 hover:border-blue-300 hover:bg-blue-50/40 hover:-translate-y-0.5 transition-all duration-200">
-        <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Repository</span>
-        <span class="font-mono text-sm font-semibold text-blue-600 group-hover:text-blue-700">Flyrank-ML-Internship</span>
-        <span class="text-xs font-medium text-slate-500 group-hover:text-blue-600 flex items-center gap-1">Open GitHub Repo &rarr;</span>
-      </a>
-    </div>
-  </section>
+      <div class="playbook-list">
+        <!-- Item 1 -->
+        <div class="playbook-item">
+          <div class="playbook-item-header">
+            <h3 class="playbook-item-title">Decay High Exposure</h3>
+            <span class="priority-tag priority-urgent">P1 Urgent</span>
+          </div>
+          <p>High decay risk (P ≥ 0.65), high impressions (≥ 2,000), stale content (≥ 90 days since last update).</p>
+          <span class="playbook-action-code">Action: Refresh Content</span>
+        </div>
 
-  <!-- 09 ACKNOWLEDGMENTS -->
-  <section id="acknowledgments" class="bg-white border border-slate-200/90 rounded-2xl p-6 sm:p-10 shadow-sm space-y-4">
-    <div class="flex items-center gap-3 pb-4 border-b border-slate-100">
-      <span class="font-mono text-xs font-semibold text-blue-600 bg-blue-50 border border-blue-200/80 px-2.5 py-1 rounded-md">09</span>
-      <h2 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">Acknowledgments & Data Credit</h2>
-    </div>
-    
-    <p class="text-slate-600 text-base leading-relaxed">
-      This research paper and underlying ML empirical evaluations were conducted on the real-world search intelligence release provided by FlyRank.
-    </p>
+        <!-- Item 2 -->
+        <div class="playbook-item">
+          <div class="playbook-item-header">
+            <h3 class="playbook-item-title">Striking Distance Slip</h3>
+            <span class="priority-tag priority-high">P2 High</span>
+          </div>
+          <p>Moderate decay probability (P ≥ 0.55), average search position in striking distance (11–20), sub-optimal CTR (&lt; 0.5%).</p>
+          <span class="playbook-action-code">Action: Rewrite Snippet & Title</span>
+        </div>
 
-    <div class="bg-blue-50/60 border border-blue-200/80 rounded-xl p-5 flex items-center justify-between flex-wrap gap-4">
-      <span class="text-sm font-semibold text-blue-950">Built on the FlyRank ML Internship dataset</span>
-      <a href="https://flyrank.ai" target="_blank" rel="noopener noreferrer" class="text-sm font-bold text-blue-600 hover:text-blue-700 underline">Crediting data provenance at flyrank.ai &rarr;</a>
-    </div>
-  </section>
+        <!-- Item 3 -->
+        <div class="playbook-item">
+          <div class="playbook-item-header">
+            <h3 class="playbook-item-title">High Impressions Low CTR</h3>
+            <span class="priority-tag priority-high">P2 High</span>
+          </div>
+          <p>Top 10 ranking position (≤ 10), high search impression volume (≥ 1,000), but poor CTR (&lt; 0.2%).</p>
+          <span class="playbook-action-code">Action: Improve Intent Alignment</span>
+        </div>
 
-  <!-- FOOTER -->
-  <footer class="pt-8 border-t border-slate-300/70 text-slate-500 text-xs sm:text-sm flex items-center justify-between flex-wrap gap-4 pb-12">
+        <!-- Item 4 -->
+        <div class="playbook-item">
+          <div class="playbook-item-header">
+            <h3 class="playbook-item-title">Deep Rank Stale Content</h3>
+            <span class="priority-tag priority-medium">P3 Medium</span>
+          </div>
+          <p>Low ranking position (&gt; 30), severely stale content (≥ 180 days), zero organic click activity.</p>
+          <span class="playbook-action-code">Action: Merge or Prune Page</span>
+        </div>
+
+        <!-- Item 5 -->
+        <div class="playbook-item" style="grid-column: 1 / -1;">
+          <div class="playbook-item-header">
+            <h3 class="playbook-item-title">Evergreen High Performer</h3>
+            <span class="priority-tag priority-low">P4 Low</span>
+          </div>
+          <p>Low decay risk (P &lt; 0.35), strong search position (≤ 10), high click-through rate (≥ 0.5%).</p>
+          <span class="playbook-action-code">Action: Protect & Monitor</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 8. AUTOMATION SAFEGUARDS -->
+    <section id="safeguards">
+      <div class="section-head">
+        <span class="section-label">Section 8</span>
+        <h2 class="section-heading">Automation Safeguards</h2>
+      </div>
+      <p>To prevent destructive side-effects in production CMS environments, the action engine mandates strict operational guardrails:</p>
+
+      <div class="safeguards-editorial">
+        <h3>Operational Guardrails & Automation No-Go Rules</h3>
+        <ol class="safeguards-ol">
+          <li><strong>Manual SEO Audit Required:</strong> Never execute automated deletion or 301-redirects on any URL without human SEO review.</li>
+          <li><strong>Editorial Review Mandatory:</strong> Never auto-publish unedited LLM-generated rewrites directly to production content endpoints.</li>
+          <li><strong>Exempt Critical Commercial Pages:</strong> Exclude core pricing pages, conversion funnels, and branded product pages from automated pruning policies regardless of staleness.</li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- SECTION 9. CODE & ARTIFACTS -->
+    <section id="artifacts">
+      <div class="section-head">
+        <span class="section-label">Section 9</span>
+        <h2 class="section-heading">Reproducibility and Open Source Code</h2>
+      </div>
+      <p>All data preprocessing pipelines, signal audits, model training routines, and action engine code are fully open-source and reproducible:</p>
+
+      <div class="links-grid">
+        <a class="link-card" href="https://github.com/waqaramd55/Flyrank-ML-Internship/blob/main/work/notebooks/capstone.ipynb" target="_blank" rel="noopener noreferrer">
+          <span class="link-card-type">Notebook</span>
+          <span class="link-card-title">capstone.ipynb</span>
+        </a>
+        <a class="link-card" href="https://github.com/waqaramd55/Flyrank-ML-Internship/blob/main/work/notebooks/w05_model.ipynb" target="_blank" rel="noopener noreferrer">
+          <span class="link-card-type">Notebook</span>
+          <span class="link-card-title">w05_model.ipynb</span>
+        </a>
+        <a class="link-card" href="https://github.com/waqaramd55/Flyrank-ML-Internship/blob/main/work/notebooks/w07_action_playbook.ipynb" target="_blank" rel="noopener noreferrer">
+          <span class="link-card-type">Notebook</span>
+          <span class="link-card-title">w07_action_playbook.ipynb</span>
+        </a>
+        <a class="link-card" href="https://github.com/waqaramd55/Flyrank-ML-Internship" target="_blank" rel="noopener noreferrer">
+          <span class="link-card-type">Repository</span>
+          <span class="link-card-title">Flyrank-ML Repo</span>
+        </a>
+      </div>
+    </section>
+
+    <!-- SECTION 10. ACKNOWLEDGMENTS -->
+    <section id="acknowledgments">
+      <div class="section-head">
+        <span class="section-label">Section 10</span>
+        <h2 class="section-heading">Acknowledgments and Data Credit</h2>
+      </div>
+      <p>This research paper and underlying empirical evaluations were conducted on the real-world search intelligence dataset release provided by FlyRank.</p>
+      <p><strong>Data Provenance Credit:</strong> Built on the FlyRank ML Internship dataset — crediting data provenance at <a href="https://flyrank.ai" target="_blank" rel="noopener noreferrer" style="color: var(--accent);">flyrank.ai</a>.</p>
+    </section>
+
+  </article>
+
+  <footer class="article-footer">
     <div>
-      &copy; 2026 <strong>Waqar Ahmed</strong> — FlyRank ML Internship Capstone Research.
+      &copy; 2026 <strong>Waqar Ahmed</strong> — FlyRank ML Internship Capstone.
     </div>
     <div>
-      Published via <a href="https://flyrank.ai" target="_blank" rel="noopener noreferrer" class="text-blue-600 font-semibold hover:underline">flyrank.ai</a>
+      Published via <a href="https://flyrank.ai" target="_blank" rel="noopener noreferrer">flyrank.ai</a>
     </div>
   </footer>
 
 </main>
 
-<!-- Scroll to top button -->
-<a id="btn-top" href="#hero" aria-label="Back to top" class="fixed bottom-6 right-6 w-10 h-10 bg-white border border-slate-200 rounded-full flex items-center justify-center shadow-md opacity-0 invisible transition-all duration-200 hover:bg-slate-50 text-slate-700">
-  <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7"></path></svg>
-</a>
-
 <script>
-  // Progress bar & Back-to-top visibility
+  // Simple reading progress bar
   window.addEventListener('scroll', function() {
     var winScroll = document.body.scrollTop || document.documentElement.scrollTop;
     var height = document.documentElement.scrollHeight - document.documentElement.clientHeight;
     var scrolled = (winScroll / height) * 100;
     document.getElementById('progress-bar').style.width = scrolled + '%';
-
-    var btnTop = document.getElementById('btn-top');
-    if (winScroll > 300) {
-      btnTop.classList.remove('opacity-0', 'invisible');
-      btnTop.classList.add('opacity-100', 'visible');
-    } else {
-      btnTop.classList.remove('opacity-100', 'visible');
-      btnTop.classList.add('opacity-0', 'invisible');
-    }
-  });
-
-  // GSAP Entrance Animations
-  gsap.registerPlugin(ScrollTrigger);
-
-  document.addEventListener("DOMContentLoaded", function() {
-    // Fade in sections on scroll
-    gsap.utils.toArray("section").forEach(function(section) {
-      gsap.from(section, {
-        opacity: 0,
-        y: 20,
-        duration: 0.6,
-        ease: "power2.out",
-        scrollTrigger: {
-          trigger: section,
-          start: "top 90%",
-          toggleActions: "play none none none"
-        }
-      });
-    });
   });
 </script>
 </body>
