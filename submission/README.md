@@ -1,7 +1,3 @@
-# submission/
+<img width="1917" height="972" alt="image" src="https://github.com/user-attachments/assets/b1cc57ad-351c-4104-bef4-c7d10995a054" /># submission/
 
-One file lives here: **`paper_url.txt`**.
-
-When your capstone research paper is deployed, replace the placeholder in
-`paper_url.txt` with **exactly one line — the direct URL of your deployed paper**.
-Nothing else goes in this folder. This file is mandatory: it is how your paper is found.
+One file lives here: https://waqaramd55.github.io/Flyrank-ML-Internship/
