@@ -152,7 +152,7 @@ footer.sf{max-width:900px;margin:0 auto;padding:64px 40px;border-top:1px solid v
 .ft a{color:var(--accent);text-decoration:none;font-weight:700}
 .ft a:hover{color:var(--accent-l)}
 
-.rv{opacity:0;transform:translateY(24px)}
+.rv{opacity:1;transform:translateY(0)}
 #rp{position:fixed;top:0;left:0;width:0%;height:3px;background:linear-gradient(90deg,var(--accent),var(--cyan));z-index:200}
 #bt{position:fixed;bottom:32px;right:32px;width:44px;height:44px;background:var(--bg-card);border:1px solid var(--bdr2);border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;opacity:0;transform:translateY(16px);transition:opacity .3s,transform .3s var(--ease),border-color .3s,box-shadow .3s;z-index:99;text-decoration:none;color:var(--muted)}
 #bt.vis{opacity:1;transform:translateY(0)}
@@ -373,22 +373,33 @@ footer.sf{max-width:900px;margin:0 auto;padding:64px 40px;border-top:1px solid v
     c.appendChild(s);
   }
 })();
-gsap.registerPlugin(ScrollTrigger);
-var pm=window.matchMedia("(prefers-reduced-motion:reduce)").matches;
-if(!pm){
-  gsap.from(".hero .rv",{opacity:0,y:32,duration:.75,stagger:.18,ease:"expo.out"});
-  document.querySelectorAll(".cs .rv").forEach(function(el){
-    gsap.from(el,{opacity:0,y:20,duration:.55,ease:"power2.out",scrollTrigger:{trigger:el,start:"top 88%",toggleActions:"play none none none"}});
-  });
-  document.querySelectorAll(".pbf").forEach(function(b){
-    gsap.to(b,{width:b.dataset.width+"%",duration:1.2,ease:"expo.out",scrollTrigger:{trigger:b,start:"top 90%",toggleActions:"play none none none"}});
-  });
-  document.querySelectorAll(".sv").forEach(function(el){
-    gsap.from(el,{opacity:0,scale:.7,duration:.6,ease:"back.out(1.7)",delay:.5,scrollTrigger:{trigger:el,start:"top 90%"}});
-  });
-} else {
+function showAll(){
   document.querySelectorAll(".rv").forEach(function(el){el.style.opacity="1";el.style.transform="none";});
   document.querySelectorAll(".pbf").forEach(function(b){b.style.width=b.dataset.width+"%";});
+}
+// Failsafe: always reveal content after 1.5s regardless of GSAP
+var _fsTimer=setTimeout(showAll,1500);
+try{
+  gsap.registerPlugin(ScrollTrigger);
+  var pm=window.matchMedia("(prefers-reduced-motion:reduce)").matches;
+  if(!pm){
+    // Hide elements first, then animate in
+    gsap.set(".hero .rv",{opacity:0,y:32});
+    gsap.set(".cs .rv",{opacity:0,y:20});
+    gsap.from(".hero .rv",{opacity:1,y:0,duration:.75,stagger:.18,ease:"expo.out",onComplete:function(){clearTimeout(_fsTimer);}});
+    document.querySelectorAll(".cs .rv").forEach(function(el){
+      gsap.to(el,{opacity:1,y:0,duration:.55,ease:"power2.out",scrollTrigger:{trigger:el,start:"top 95%",toggleActions:"play none none none"}});
+    });
+    document.querySelectorAll(".pbf").forEach(function(b){
+      gsap.to(b,{width:b.dataset.width+"%",duration:1.2,ease:"expo.out",scrollTrigger:{trigger:b,start:"top 95%",toggleActions:"play none none none"}});
+    });
+  } else {
+    clearTimeout(_fsTimer);
+    showAll();
+  }
+}catch(err){
+  clearTimeout(_fsTimer);
+  showAll();
 }
 var rp=document.getElementById("rp");
 window.addEventListener("scroll",function(){
