@@ -1,0 +1,39 @@
+{
+  "test_clients": [
+    {
+      "Model": "Logistic regression (current)",
+      "ROC-AUC": 0.626,
+      "PR-AUC": 0.625,
+      "Precision@50": 0.8,
+      "Precision@100": 0.8,
+      "Base rate": 0.511
+    },
+    {
+      "Model": "Combined model",
+      "ROC-AUC": 0.637,
+      "PR-AUC": 0.635,
+      "Precision@50": 0.8,
+      "Precision@100": 0.79,
+      "Base rate": 0.511
+    }
+  ],
+  "average_of_24_client_splits": [
+    {
+      "Model": "Logistic regression (current)",
+      "ROC-AUC": 0.648,
+      "PR-AUC": 0.68,
+      "Precision@50": 0.806,
+      "Precision@100": 0.802,
+      "Base rate": 0.555
+    },
+    {
+      "Model": "Combined model",
+      "ROC-AUC": 0.683,
+      "PR-AUC": 0.704,
+      "Precision@50": 0.821,
+      "Precision@100": 0.819,
+      "Base rate": 0.555
+    }
+  ],
+  "splits_with_higher_roc_auc": 18
+}

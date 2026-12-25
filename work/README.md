@@ -50,5 +50,6 @@ Tick them off as you go; this table is the map of your work:
 | `notebooks/w06_validation_audit.ipynb` | ML-09 | ☐ |
 | `notebooks/w07_action_playbook.ipynb` | ML-10 | ☐ |
 | `notebooks/capstone.ipynb` | ML-11 (the paper mirrors it) | ☐ |
+| `notebooks/w08_model_improvement.ipynb` | Extra: better features and a combined model | ☑ |
 
 When your paper is deployed, put its exact URL in `../submission/paper_url.txt` (one line).
