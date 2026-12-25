@@ -741,11 +741,11 @@
     <!-- Compact Stat Strip -->
     <div class="hero-stats-strip">
       <div>
-        <div class="stat-block-num emerald">86.0%</div>
+        <div class="stat-block-num emerald">80.0%</div>
         <div class="stat-block-lbl">Precision @ 50</div>
       </div>
       <div>
-        <div class="stat-block-num blue">0.7483</div>
+        <div class="stat-block-num blue">0.6267</div>
         <div class="stat-block-lbl">ROC-AUC Score</div>
       </div>
       <div>
@@ -753,8 +753,8 @@
         <div class="stat-block-lbl">Content Items</div>
       </div>
       <div>
-        <div class="stat-block-num blue">+28.4%</div>
-        <div class="stat-block-lbl">Lift vs Base Rate</div>
+        <div class="stat-block-num blue">+28.9 pts</div>
+        <div class="stat-block-lbl">Precision @ 50 vs Base Rate</div>
       </div>
     </div>
   </section>
@@ -766,7 +766,7 @@
       <h2 class="section-heading-title">Abstract</h2>
     </div>
     <div class="abstract-box-editorial">
-      <p>Organic search traffic naturally decays over time as published web content becomes stale, search query intent shifts, or competitors update their pages. In this research, we tackle the problem of scoring and ranking existing web pages to identify which URLs an editorial team should refresh first under fixed weekly operational bandwidth. Using the FlyRank anonymized search intelligence dataset — 30,000 content items across 32 client domains — we constructed a leakage-free feature matrix and built a gradient-boosted probability estimator evaluated under an out-of-domain client-grouped split (<code>GroupShuffleSplit</code>). Our empirical results show that a <strong>HistGradientBoosting Model</strong> achieves <strong>Precision@50 of 86.00%</strong> and <strong>ROC-AUC of 0.7483</strong> on held-out test client domains — substantially outperforming both random guess baselines (57.58%) and hand-written heuristic rules (80.00%). We package these results into an interpretable <strong>Ranked Action Engine</strong> with human-readable reason titles to directly support content manager decision-making.</p>
+      <p>Organic search traffic naturally decays over time as published web content becomes stale, search query intent shifts, or competitors update their pages. In this research, we tackle the problem of scoring and ranking existing web pages to identify which URLs an editorial team should refresh first under fixed weekly operational bandwidth. Using the FlyRank anonymized search intelligence dataset — 30,000 content items across 32 client domains — we constructed a leakage-free feature matrix and compared three classifiers under an out-of-domain client-grouped split (<code>GroupShuffleSplit</code>). The simplest model performed best: <strong>Logistic Regression</strong> reached <strong>Precision@50 of 80.00%</strong> and <strong>ROC-AUC of 0.6267</strong> on held-out client domains, against a base rate of 51.10%. Random Forest (60.00%) and HistGradientBoosting (68.00%) had lower Precision@50. Overall ranking quality is modest, so the scores are best used to order a review queue. We package these results into an interpretable <strong>Ranked Action Engine</strong> with human-readable reason titles to directly support content manager decision-making.</p>
     </div>
   </section>
 
@@ -808,12 +808,12 @@
             <td style="line-height: 1.8;">
               <span class="var-name">word_count</span>, <span class="var-name">search_volume</span>, <span class="var-name">cpc</span>, <span class="var-name">ctr</span>, <span class="var-name">avg_position</span>, <span class="var-name">impressions_90d</span>, <span class="var-name">clicks_90d</span>, <span class="var-name">days_since_last_update</span>, <span class="var-name">engagement_rate</span>, <span class="var-name">has_* flags</span>
             </td>
-            <td>Knowable strictly at decision moment <em>t</em>. Traffic counts are log-transformed (<code>np.log1p</code>) to handle heavy tails. Missing values handled via binary indicator flags.</td>
+            <td>Trailing metrics available when the queue is scored. The 90-day totals overlap the 30-day window used for the label. Traffic counts are log-transformed (<code>np.log1p</code>) to handle heavy tails. Missing values handled via binary indicator flags.</td>
           </tr>
           <tr>
             <td><strong>Target Label (y)</strong></td>
             <td><span class="var-name">target_is_declining</span></td>
-            <td>Observed binary indicator — 1 if organic clicks or impressions drop 15% or more in the future 30-day window [t, t+30], 0 otherwise.</td>
+            <td>Observed binary indicator — 1 if impressions in the last 30 days fell by more than 20% compared with the previous 30 days (<code>trend_direction = down</code>), 0 otherwise.</td>
           </tr>
           <tr>
             <td><strong>Context Keys</strong></td>
@@ -823,7 +823,7 @@
           <tr class="leakage-row">
             <td><strong>Excluded Fields</strong></td>
             <td><span class="var-name">trend_direction</span>, <span class="var-name">trend_pct</span>, <span class="var-name">is_declining_label</span></td>
-            <td><strong>DIRECT LEAKAGE:</strong> Computed directly from future outcome window [t, t+30]. Strictly excluded from training matrices.</td>
+            <td><strong>DIRECT LEAKAGE:</strong> The label is computed directly from these fields. Strictly excluded from training matrices.</td>
           </tr>
         </tbody>
       </table>
@@ -848,13 +848,13 @@
       <div class="methodology-card">
         <span class="methodology-num">02</span>
         <h3>Grouped Client Split</h3>
-        <p>We partition the dataset by <code>client_id</code> into a 24,679-row Training Set (25 clients) and a 5,321-row Held-Out Test Set (7 unseen clients) using <code>GroupShuffleSplit</code> to test zero-shot domain transfer.</p>
+        <p>We partition the dataset by <code>client_id</code> into a 23,837-row Training Set (25 clients) and a 6,163-row Held-Out Test Set (7 unseen clients) using <code>GroupShuffleSplit</code> to test zero-shot domain transfer.</p>
       </div>
 
       <div class="methodology-card">
         <span class="methodology-num">03</span>
         <h3>Adversarial Leakage Audit</h3>
-        <p>We ran train-with-suspect leakage tests. Injecting <code>trend_pct</code> caused ROC-AUC to explode artificially to 1.0000. Removing it restored our clean ROC-AUC of 0.7483.</p>
+        <p>We ran train-with-suspect leakage tests. Injecting <code>trend_pct</code> caused ROC-AUC to explode artificially to 1.0000. Removing it restored the HistGradientBoosting ROC-AUC of 0.6038.</p>
       </div>
     </div>
   </section>
@@ -869,7 +869,7 @@
 
     <div class="table-container">
       <table class="data-table">
-        <caption>Table 2. Out-of-domain evaluation on 7 held-out client domains (5,321 content items). Higher is better.</caption>
+        <caption>Table 2. Out-of-domain evaluation on 7 held-out client domains (6,163 content items). Higher is better.</caption>
         <thead>
           <tr>
             <th>Model / Estimator</th>
@@ -885,54 +885,49 @@
           <tr>
             <td>Random Base Rate</td>
             <td>0.5000</td>
-            <td>0.5758</td>
-            <td>57.58%</td>
-            <td>57.58%</td>
-            <td>57.58%</td>
-            <td>57.58%</td>
+            <td>0.5110</td>
+            <td>51.10%</td>
+            <td>51.10%</td>
+            <td>51.10%</td>
+            <td>51.10%</td>
           </tr>
           <tr>
             <td>Rule Baseline (Heuristic)</td>
-            <td>0.6127</td>
-            <td>0.6406</td>
-            <td>100.00%</td>
-            <td>95.00%</td>
-            <td>80.00%</td>
-            <td>70.00%</td>
+            <td colspan="6">Not comparable: no page in the test set met both rule conditions, so the rule could not rank them</td>
           </tr>
-          <tr>
-            <td>Logistic Regression</td>
-            <td>0.6720</td>
-            <td>0.6865</td>
-            <td>100.00%</td>
-            <td>100.00%</td>
-            <td>82.00%</td>
-            <td>78.00%</td>
+          <tr class="best-row">
+            <td><strong>Logistic Regression (Best Precision@50)</strong></td>
+            <td><strong>0.6267</strong></td>
+            <td><strong>0.6258</strong></td>
+            <td><strong>80.00%</strong></td>
+            <td><strong>85.00%</strong></td>
+            <td><strong>80.00%</strong></td>
+            <td><strong>83.00%</strong></td>
           </tr>
           <tr>
             <td>Random Forest Classifier</td>
-            <td>0.7202</td>
-            <td>0.7291</td>
-            <td>100.00%</td>
-            <td>100.00%</td>
-            <td>84.00%</td>
-            <td>80.00%</td>
+            <td>0.6016</td>
+            <td>0.5918</td>
+            <td>60.00%</td>
+            <td>50.00%</td>
+            <td>60.00%</td>
+            <td>63.00%</td>
           </tr>
-          <tr class="best-row">
-            <td><strong>HistGradientBoosting (Best Model)</strong></td>
-            <td><strong>0.7483</strong></td>
-            <td><strong>0.7516</strong></td>
-            <td><strong>100.00%</strong></td>
-            <td><strong>100.00%</strong></td>
-            <td><strong>86.00%</strong></td>
-            <td><strong>82.00%</strong></td>
+          <tr>
+            <td>HistGradientBoosting</td>
+            <td>0.6038</td>
+            <td>0.6020</td>
+            <td>100.00%</td>
+            <td>70.00%</td>
+            <td>68.00%</td>
+            <td>72.00%</td>
           </tr>
         </tbody>
       </table>
     </div>
 
     <div class="info-callout" style="border-left-color: var(--accent-emerald); background-color: var(--accent-emerald-bg);">
-      <p style="color: #064E3B;"><strong>Result Takeaway:</strong> HistGradientBoosting achieved Precision@50 = 86.00% on held-out test client domains, delivering a <strong>+6.00% precision gain over the rule baseline</strong> and a <strong>+28.42% lift over random guess base rates</strong>.</p>
+      <p style="color: #064E3B;"><strong>Result Takeaway:</strong> Logistic Regression achieved Precision@50 = 80.00% on held-out client domains, <strong>28.9 percentage points above the 51.10% base rate</strong>. It also had the highest ROC-AUC (0.6267), while HistGradientBoosting led only at Precision@10. These figures come from a single split with 7 test clients.</p>
     </div>
   </section>
 
@@ -947,7 +942,7 @@
     <div class="methodology-grid">
       <div class="methodology-card" style="border-left: 3px solid var(--accent-blue);">
         <h3>No Causal Guarantee</h3>
-        <p>This paper demonstrates empirical statistical association between pre-decision search telemetry and future organic performance drop. It does not prove that executing a content refresh will causally guarantee traffic recovery.</p>
+        <p>This paper demonstrates empirical statistical association between trailing search telemetry and an observed drop in impressions. It does not prove that executing a content refresh will causally guarantee traffic recovery.</p>
       </div>
       <div class="methodology-card" style="border-left: 3px solid var(--accent-blue);">
         <h3>No Engine Reverse-Engineering</h3>
